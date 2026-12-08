@@ -93,8 +93,8 @@
 \code{/new\_post/} & \code{blogs:new\_post} & 302 跳转登录 & 200 表单 / POST 绑定本人 & 200 表单 / POST 绑定本人 \\
 \code{/edit\_post/<id>/} & \code{blogs:edit\_post} & 302 跳转登录 & \textbf{403 拒绝（表单前拦截）} & 200 预填表单 / POST 保存更新 \\
 \code{/accounts/*} & \code{accounts:*} & 注册或登录 & 已登录注册跳首页；POST 登出 & 同左 \\
-\code{/admin/} & Django Admin 入口 & 302 跳转登录 & 普通用户与未激活员工 302；无模型权限的已激活 \code{is\_staff} 返 200 & 超级用户及已激活 \code{is\_staff} 返 200 \\
-\code{/admin/blogs/blogpost/} & \code{BlogPostAdmin} & 302 跳转登录 & 普通/未激活员工 302；无模型权限的已激活 \code{is\_staff} 返 \textbf{403} & 含 \code{BlogPost} 权限的已激活 \code{is\_staff} 或超管返 200 \\
+\code{/admin/} & Django Admin 入口 & 302 跳转登录 & 普通用户与未激活员工 302；无模型权限的已激活 \code{is\_staff} 返 200 & 已激活且 \code{is\_staff} 的员工/超管返 200 \\
+\code{/admin/blogs/blogpost/} & \code{BlogPostAdmin} & 302 跳转登录 & 普通/未激活员工 302；无 \code{view}/\code{change} 权限的已激活 \code{is\_staff} 返 \textbf{403} & 已激活 \code{is\_staff} 具 \code{view}/\code{change} 看列表 200，增改删分项鉴权；已激活 \code{is\_staff} 超管全权 \\
 \bottomrule
 \end{tabular}
 \end{table}

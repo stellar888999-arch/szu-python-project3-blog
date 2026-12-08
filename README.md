@@ -98,8 +98,8 @@ Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
 | `/new_post/` | `blogs:new_post` | 302 跳转登录页 | 200 表单 / POST 绑定当前用户 | 200 表单 / POST 绑定当前用户 |
 | `/edit_post/<id>/` | `blogs:edit_post` | 302 跳转登录页 | **403 拦截（表单处理前拒绝 GET/POST）** | 200 预填表单 / POST 保存更新 |
 | `/accounts/register/`, `login/`, `logout/` | `accounts:*` | 注册 / 登录 | 已登录访问注册跳回首页；POST 登出 | 同左 |
-| `/admin/` | Django Admin 后台入口 | 302 跳转后台登录 | 普通用户与未激活员工（`!is_active`）302 跳转后台登录；已激活 `is_staff`（即使无模型权限）返回 **200** 进入后台首页 | 超级用户及已激活 `is_staff` 返回 200 |
-| `/admin/blogs/blogpost/` | `BlogPostAdmin` 模型管理页 | 302 跳转后台登录 | 普通用户与未激活员工 302 跳转登录；无 `BlogPost` 模型权限的已激活 `is_staff` 返回 **403** | 具备 `BlogPost` 权限的已激活 `is_staff` 或超级用户返回 200（可增改删） |
+| `/admin/` | Django Admin 后台入口 | 302 跳转后台登录 | 普通用户与未激活员工（`!is_active`）302 跳转后台登录；已激活 `is_staff`（即使无模型权限）返回 **200** 进入后台首页 | 已激活且 `is_staff=True` 的员工或超级用户返回 200（超级用户同样需满足 `is_active` 与 `is_staff` 入口条件） |
+| `/admin/blogs/blogpost/` | `BlogPostAdmin` 模型管理页 | 302 跳转后台登录 | 普通用户与未激活员工 302 跳转登录；无 `view`/`change` 权限的已激活 `is_staff` 列表返 **403** | 已激活 `is_staff` 具 `view_blogpost` 或 `change_blogpost` 权限可查看列表（200），新增/修改/删除分别校验对应 `add`/`change`/`delete` 权限；已激活且 `is_staff=True` 的超级用户具备全部模型权限 |
 
 ## 运行界面截图
 
