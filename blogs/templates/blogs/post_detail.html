@@ -9,6 +9,10 @@
 
 <article class="post-card post-card-detail">
   <div class="post-meta">
+    <span class="author-badge {% if user.is_authenticated and user == post.owner %}is-owner{% endif %}">
+      @{{ post.owner.username }}
+    </span>
+    <span class="meta-sep">&middot;</span>
     <time datetime="{{ post.date_added|date:'c' }}">Published {{ post.date_added|date:"Y-m-d H:i" }}</time>
     {% if post.date_updated|date:"Y-m-d H:i" != post.date_added|date:"Y-m-d H:i" %}
       <span class="meta-sep">&middot;</span>
@@ -18,7 +22,11 @@
   <h1 class="detail-title">{{ post.title }}</h1>
   <div class="post-body">{{ post.text|linebreaks }}</div>
   <div class="post-actions">
-    <a class="btn btn-secondary" href="{% url 'blogs:edit_post' post.id %}">Edit Post</a>
+    {% if user.is_authenticated and user == post.owner %}
+      <a class="btn btn-secondary" href="{% url 'blogs:edit_post' post.id %}">Edit Post</a>
+    {% else %}
+      <span class="readonly-note">Only @{{ post.owner.username }} can edit this post.</span>
+    {% endif %}
   </div>
 </article>
 {% endblock %}

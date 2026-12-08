@@ -9,7 +9,10 @@
 
 <section class="form-card">
   <h1>Edit Blog Post</h1>
-  <p class="subtitle">Originally published on {{ post.date_added|date:"Y-m-d H:i" }}.</p>
+  <p class="subtitle">
+    Author: <strong>@{{ post.owner.username }}</strong> &middot;
+    Published {{ post.date_added|date:"Y-m-d H:i" }}.
+  </p>
 
   <form method="post" action="{% url 'blogs:edit_post' post.id %}" novalidate>
     {% csrf_token %}

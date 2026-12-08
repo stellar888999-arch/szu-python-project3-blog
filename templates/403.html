@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}403 Forbidden &middot; Blog{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'blogs:index' %}">&larr; Back to all posts</a>
+</div>
+
+<section class="error-card" role="alert">
+  <span class="error-code">HTTP 403 &middot; Forbidden</span>
+  <h1>Permission Denied</h1>
+  <p>{{ error_message|default:"You do not have permission to modify this post." }}</p>
+  {% if post %}
+    <p class="subtitle">
+      Target post: <strong>{{ post.title }}</strong> (owned by <strong>@{{ post.owner.username }}</strong>).
+    </p>
+  {% endif %}
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{% url 'blogs:index' %}">Return to Home</a>
+    {% if post %}
+      <a class="btn btn-secondary" href="{% url 'blogs:post_detail' post.id %}">View Post Read-Only</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
