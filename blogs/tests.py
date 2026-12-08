@@ -1,7 +1,10 @@
 from datetime import datetime, timezone as dt_timezone
 
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from .models import BlogPost
@@ -233,7 +236,7 @@ class OwnershipSecurityTests(TestCase):
 
 
 class BlogAdminTests(TestCase):
-    """Tests confirming Django Admin integration for superuser post creation."""
+    """Tests confirming Django Admin integration and active-staff access gates."""
 
     def setUp(self):
         self.admin = User.objects.create_superuser(
@@ -241,19 +244,164 @@ class BlogAdminTests(TestCase):
             email='admin@example.com',
             password='AdminPassword123!',
         )
+        self.regular = User.objects.create_user(
+            username='regular_reader',
+            password='RegularPassword123!',
+        )
+        self.inactive_staff = User.objects.create_user(
+            username='inactive_staff',
+            password='StaffPassword123!',
+            is_staff=True,
+            is_active=False,
+        )
 
-    def test_superuser_can_add_blog_post_via_admin_site(self):
+    def test_superuser_can_add_two_short_posts_via_admin_and_see_chronological_home(self):
         self.client.force_login(self.admin)
         changelist = self.client.get('/admin/blogs/blogpost/')
         self.assertEqual(changelist.status_code, 200)
 
-        add_resp = self.client.post(
+        first_resp = self.client.post(
             '/admin/blogs/blogpost/add/',
             {
-                'title': 'Admin Created Post',
-                'text': 'Published via Django admin interface.',
+                'title': 'Admin Post One',
+                'text': 'First short post created via Django Admin.',
                 'owner': self.admin.id,
             },
+            follow=True,
         )
-        self.assertEqual(add_resp.status_code, 302)
-        self.assertTrue(BlogPost.objects.filter(title='Admin Created Post', owner=self.admin).exists())
+        self.assertEqual(first_resp.status_code, 200)
+        self.assertContains(first_resp, 'was added successfully')
+
+        second_resp = self.client.post(
+            '/admin/blogs/blogpost/add/',
+            {
+                'title': 'Admin Post Two',
+                'text': 'Second short post created via Django Admin.',
+                'owner': self.admin.id,
+            },
+            follow=True,
+        )
+        self.assertEqual(second_resp.status_code, 200)
+        self.assertContains(second_resp, 'was added successfully')
+
+        self.assertEqual(BlogPost.objects.filter(owner=self.admin).count(), 2)
+        home_resp = self.client.get(reverse('blogs:index'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertEqual(
+            [post.title for post in home_resp.context['posts']],
+            ['Admin Post Two', 'Admin Post One'],
+        )
+
+    def test_regular_and_inactive_staff_users_cannot_access_admin_changelist(self):
+        self.client.force_login(self.regular)
+        regular_resp = self.client.get('/admin/blogs/blogpost/')
+        self.assertEqual(regular_resp.status_code, 302)
+        self.assertIn('/admin/login/', regular_resp['Location'])
+
+        self.client.force_login(self.inactive_staff)
+        inactive_resp = self.client.get('/admin/blogs/blogpost/')
+        self.assertEqual(inactive_resp.status_code, 302)
+        self.assertIn('/admin/login/', inactive_resp['Location'])
+
+
+class LegacyMigrationTests(TransactionTestCase):
+    """Regression tests for upgrading 19-1 legacy BlogPost data across blogs.0002."""
+
+    migrate_from = [
+        ('blogs', '0001_initial'),
+        ('auth', '0012_alter_user_first_name_max_length'),
+    ]
+    migrate_to = [('blogs', '0002_blogpost_owner')]
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        leaf_nodes = executor.loader.graph.leaf_nodes()
+        executor.migrate(leaf_nodes)
+        super().tearDown()
+
+    def _migrate_to_0001(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_from)
+        executor.loader.build_graph()
+        return executor
+
+    def test_migrate_0002_assigns_legacy_posts_to_non_id1_superuser_not_id1_regular_user(self):
+        executor = self._migrate_to_0001()
+        old_apps = executor.loader.project_state(self.migrate_from).apps
+        OldUser = old_apps.get_model('auth', 'User')
+        OldBlogPost = old_apps.get_model('blogs', 'BlogPost')
+
+        OldUser.objects.create(
+            id=1,
+            username='regular_id1',
+            password=make_password('RegularPass123!'),
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+        )
+        OldUser.objects.create(
+            id=7,
+            username='super_id7',
+            password=make_password('SuperPass123!'),
+            is_active=True,
+            is_staff=True,
+            is_superuser=True,
+        )
+        legacy_post = OldBlogPost.objects.create(
+            title='Legacy 19-1 Post',
+            text='Created before owner field existed.',
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_to)
+        new_apps = executor.loader.project_state(self.migrate_to).apps
+        NewBlogPost = new_apps.get_model('blogs', 'BlogPost')
+
+        migrated = NewBlogPost.objects.get(pk=legacy_post.pk)
+        self.assertEqual(migrated.title, 'Legacy 19-1 Post')
+        self.assertEqual(migrated.owner_id, 7)
+
+    def test_migrate_0002_without_admin_uses_disabled_unusable_fallback_account(self):
+        executor = self._migrate_to_0001()
+        old_apps = executor.loader.project_state(self.migrate_from).apps
+        OldUser = old_apps.get_model('auth', 'User')
+        OldBlogPost = old_apps.get_model('blogs', 'BlogPost')
+
+        OldUser.objects.create(
+            id=1,
+            username='regular_only',
+            password=make_password('RegularPass123!'),
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+        )
+        legacy_post = OldBlogPost.objects.create(
+            title='Orphan Legacy Post',
+            text='No superuser or staff account exists yet.',
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_to)
+        new_apps = executor.loader.project_state(self.migrate_to).apps
+        NewUser = new_apps.get_model('auth', 'User')
+        NewBlogPost = new_apps.get_model('blogs', 'BlogPost')
+
+        migrated = NewBlogPost.objects.get(pk=legacy_post.pk)
+        self.assertNotEqual(migrated.owner_id, 1)
+        fallback = NewUser.objects.get(pk=migrated.owner_id)
+        self.assertFalse(fallback.is_active)
+        self.assertFalse(fallback.is_staff)
+        self.assertFalse(fallback.is_superuser)
+        self.assertTrue(str(fallback.password).startswith('!'))
+
+    def test_migrate_0002_on_empty_blogpost_table_creates_no_fallback_user(self):
+        self._migrate_to_0001()
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_to)
+        new_apps = executor.loader.project_state(self.migrate_to).apps
+        NewUser = new_apps.get_model('auth', 'User')
+        NewBlogPost = new_apps.get_model('blogs', 'BlogPost')
+
+        self.assertEqual(NewBlogPost.objects.count(), 0)
+        self.assertEqual(NewUser.objects.count(), 0)

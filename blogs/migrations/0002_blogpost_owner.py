@@ -2,7 +2,60 @@
 
 import django.db.models.deletion
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.db import migrations, models
+
+
+def _resolve_legacy_owner(user_model, db_alias):
+    """Pick a deterministic owner for pre-19-5 BlogPost rows without touching regular users."""
+    qs = user_model.objects.using(db_alias)
+    for filters in (
+        {'is_superuser': True, 'is_active': True},
+        {'is_superuser': True},
+        {'is_staff': True, 'is_active': True},
+    ):
+        candidate = qs.filter(**filters).order_by('id').first()
+        if candidate is not None:
+            return candidate
+
+    base_username = 'legacy_blog_owner'
+    existing = qs.filter(
+        username=base_username,
+        is_active=False,
+        is_staff=False,
+        is_superuser=False,
+    ).first()
+    if existing is not None and str(existing.password).startswith('!'):
+        return existing
+
+    username = base_username
+    suffix = 1
+    while qs.filter(username=username).exists():
+        username = f'{base_username}_{suffix}'
+        suffix += 1
+
+    return qs.create(
+        username=username,
+        email='',
+        password=make_password(None),
+        is_active=False,
+        is_staff=False,
+        is_superuser=False,
+    )
+
+
+def assign_legacy_post_owners(apps, schema_editor):
+    """Backfill owner on any 19-1 BlogPost records created prior to 19-5."""
+    db_alias = schema_editor.connection.alias
+    blog_post_model = apps.get_model('blogs', 'BlogPost')
+    orphan_posts = blog_post_model.objects.using(db_alias).filter(owner__isnull=True)
+    if not orphan_posts.exists():
+        return
+
+    app_label, model_name = settings.AUTH_USER_MODEL.split('.')
+    user_model = apps.get_model(app_label, model_name)
+    legacy_owner = _resolve_legacy_owner(user_model, db_alias)
+    orphan_posts.update(owner=legacy_owner)
 
 
 class Migration(migrations.Migration):
@@ -17,11 +70,24 @@ class Migration(migrations.Migration):
             model_name='blogpost',
             name='owner',
             field=models.ForeignKey(
-                default=1,
+                blank=True,
+                null=True,
                 on_delete=django.db.models.deletion.CASCADE,
                 related_name='blog_posts',
                 to=settings.AUTH_USER_MODEL,
             ),
-            preserve_default=False,
+        ),
+        migrations.RunPython(
+            assign_legacy_post_owners,
+            migrations.RunPython.noop,
+        ),
+        migrations.AlterField(
+            model_name='blogpost',
+            name='owner',
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='blog_posts',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]
