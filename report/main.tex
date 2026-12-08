@@ -3,7 +3,7 @@
 \usepackage{fontspec,xeCJK}
 \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont{SimSun}[AutoFakeBold=2]}
 \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmonofont{Noto Serif CJK SC}}{\setCJKmonofont{SimSun}}
-\usepackage[left=0.76in,right=0.76in,top=0.70in,bottom=0.70in]{geometry}
+\usepackage[left=0.75in,right=0.75in,top=0.68in,bottom=0.68in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,caption,tikz,fancyhdr,array,float,enumitem}
 \usetikzlibrary{calc}
 \renewcommand{\figurename}{图}
@@ -12,9 +12,9 @@
 \setlist{itemsep=1pt,parsep=0pt,topsep=2pt,leftmargin=1.7em}
 \setlength{\headheight}{15pt}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{0.14em}
-\setlength{\intextsep}{6pt plus 2pt minus 2pt}
-\linespread{1.03}
+\setlength{\parskip}{0.13em}
+\setlength{\intextsep}{5pt plus 2pt minus 2pt}
+\linespread{1.02}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small 深圳大学实验报告}
@@ -55,9 +55,9 @@
 \section{任务与方法}
 
 \subsection{任务目标、数据模型与总体设计}
-本项目基于 Django 5.2 实现一个多用户受保护博客系统，对应课程练习 19-1（Blog）与 19-5（Protected Blog）。在 19-1 中，创建名为 \code{Blog} 的 Django 工程和 \code{blogs} 应用，定义 \code{BlogPost} 模型并注册到后台管理界面，供超级用户通过 \code{/admin/} 创建初始短博文；实现按时间顺序展示全部文章的公开首页，并提供新建博文与编辑既有博文的表单流程。在 19-5 中，将每篇博文通过外键关联到具体注册用户，保持全部文章对匿名访客公开可读，同时限制仅已登录用户能够发帖与编辑，并在编辑视图处理表单之前严格校验当前用户是否为该文章作者。
+本项目基于 Django 5.2 实现多用户受保护博客系统，对应教材练习 19-1（Blog）与 19-5（Protected Blog）。19-1 要求新建 \code{Blog} 工程与 \code{blogs} 应用，定义含 \code{title}、\code{text} 和 \code{date\_added} 的 \code{BlogPost} 模型并注册至 Django Admin，供超级用户在后台发布短博文，同时提供按时间顺序展示全部文章的首页以及新建、编辑博文的表单。19-5 要求将每篇文章关联到具体用户，保持所有文章公开可读，但仅注册登录用户可发布和编辑，且编辑视图必须在处理表单前校验当前用户是否为该文作者。
 
-模型层在 \code{blogs/models.py} 中定义 \code{BlogPost}，保留课程要求的 \code{title}、\code{text} 和 \code{date\_added}，补充自动更新时间戳 \code{date\_updated} 与关联内置 \code{User} 的 \code{owner} 外键（表~\ref{tab:model-schema}）。表单层采用 \code{ModelForm}（\code{BlogPostForm}），仅暴露 \code{title} 与 \code{text} 两个字段，并在 \code{clean\_title}、\code{clean\_text} 中执行首尾去空白与非空校验，防止纯空格提交或伪造 \code{owner} 字段。认证层独立拆分为 \code{accounts} 应用，复用 \code{django.contrib.auth.urls} 的登录、登出能力并补充注册视图 \code{register}（基于 \code{UserCreationForm}，注册成功后自动登录跳转首页）。表~\ref{tab:routes} 给出全部路由的输入输出与访问控制方案。
+模型层在 \code{blogs/models.py} 定义 \code{BlogPost}，在基本字段外补充自动更新时间戳 \code{date\_updated} 与指向内置 \code{User} 的 \code{owner} 外键（表~\ref{tab:model-schema}）。表单层采用 \code{BlogPostForm}（\code{ModelForm}），仅开放 \code{title} 与 \code{text}，并在 \code{clean\_title}、\code{clean\_text} 中剔除首尾空白、拒绝纯空白提交，同时防止客户端伪造 \code{owner} 字段。认证层拆分为 \code{accounts} 应用，复用 \code{django.contrib.auth.urls} 的登录、POST 登出流程并补充 \code{register} 注册视图。各路由输入输出与角色权限见表~\ref{tab:routes}。
 
 \begin{table}[H]
 \centering
@@ -73,7 +73,7 @@
 \code{text} & \code{TextField} & 非空（表单去空白） & 博文正文；模板经 \code{linebreaks} 分段并自动转义 HTML \\
 \code{date\_added} & \code{DateTimeField} & \code{auto\_now\_add=True} & 首次发布时间（编辑时保持不变），作时间排序主键 \\
 \code{date\_updated} & \code{DateTimeField} & \code{auto\_now=True} & 最近修改时间，编辑后在页面与后台可见 \\
-\code{owner} & \code{ForeignKey(User)} & \code{on\_delete=CASCADE} & 19-5 迁移 \code{0002} 加入，关联文章作者并支持反向查询 \\
+\code{owner} & \code{ForeignKey(User)} & \code{on\_delete=CASCADE} & 19-5 迁移 \code{0002} 显式数据回填后设为非空，关联文章作者 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -82,24 +82,26 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{系统路由、视图职责与三类角色访问控制矩阵}
+\caption{系统路由、视图职责与角色访问控制矩阵}
 \label{tab:routes}
-\begin{tabular}{@{}lll>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.5cm}@{}}
+\begin{tabular}{@{}lll>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
 \toprule
-路由 & 视图名称 & 匿名访客 & 非作者已登录用户 & 文章作者 \\
+路由 & 视图名称 & 匿名访客 & 非作者已登录用户 & 文章作者 / 管理员 \\
 \midrule
-\code{/}（\code{?order=desc|asc}） & \code{blogs:index} & 200 公开浏览 & 200 浏览（他人文章只读） & 200 浏览 + 显示编辑入口 \\
-\code{/posts/<id>/} & \code{blogs:post\_detail} & 200 公开阅读 & 200 只读（无编辑按钮） & 200 阅读 + 显示编辑入口 \\
+\code{/}（\code{?order=desc|asc}） & \code{blogs:index} & 200 公开浏览 & 200 浏览（他人文章只读） & 200 浏览 + 显示本人编辑入口 \\
+\code{/posts/<id>/} & \code{blogs:post\_detail} & 200 公开阅读 & 200 只读（无编辑按钮） & 200 阅读 + 显示本人编辑入口 \\
 \code{/new\_post/} & \code{blogs:new\_post} & 302 跳转登录 & 200 表单 / POST 绑定本人 & 200 表单 / POST 绑定本人 \\
-\code{/edit\_post/<id>/} & \code{blogs:edit\_post} & 302 跳转登录 & \textbf{403 拒绝（表单前拦截）} & 200 预填表单 / POST 更新 \\
+\code{/edit\_post/<id>/} & \code{blogs:edit\_post} & 302 跳转登录 & \textbf{403 拒绝（表单前拦截）} & 200 预填表单 / POST 保存更新 \\
 \code{/accounts/*} & \code{accounts:*} & 注册或登录 & 已登录注册跳首页；POST 登出 & 同左 \\
-\code{/admin/} & Django Admin & 跳转后台登录 & 拒绝进入 & 仅 \code{is\_staff} / 超级用户 \\
+\code{/admin/} & Django Admin & 302 跳转登录 & 普通用户与未激活员工被拒 & 需 \code{is\_active} 且 \code{is\_staff}（含权限/超管） \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{项目结构与可核查产物说明}
-本项目从零执行 \code{django-admin startproject Blog} 与 \code{startapp} 搭建，并按 19-1 基础建表与表单、19-5 用户体系与所有权保护、自动化测试及文档的顺序分步保留了真实 Git 提交记录。仓库目录职责见表~\ref{tab:repo-tree}。所有业务模型、视图、表单、权限拦截逻辑、自包含离线样式表、幂等演示数据初始化命令 \code{seed\_demo} 及 19 项自动化测试均由本人编写并在本地实测运行；开发过程参考了 Django 5.2 官方文档与课程教材第 19 章，借助 AI 工具辅助排查边界测试项与调整 LaTeX 版面。
+\subsection{项目结构与分工贡献说明}
+工程通过 \code{django-admin startproject Blog} 与 \code{startapp} 从零初始化，按“脚手架 → 19-1 模型与表单 → 19-5 认证与保护 → 自动化测试 → 迁移返修与证据完善”保留完整本地 Git 提交记录（目录见表~\ref{tab:repo-tree}）。
+
+分工与协作边界说明：学生负责明确作业题面与评分细则要求、审定展示范围与后续 GitHub 仓库交付方式，并触发独立复核与返修闭环；工程代码实现、显式数据迁移修复、23 项自动化测试编写、临时库实测截图采集及实验报告起草排版由 AI 编程助手（Antigravity）执行完成，并经 Codex 独立复查（例如复现并推动修复初版 \code{0002} 迁移硬编码 \code{id=1} 缺陷）。文中所有命令输出、测试通过数与界面截图均来自本地可复跑实测。
 
 \begin{table}[H]
 \centering
@@ -107,18 +109,18 @@
 \setlength{\tabcolsep}{4pt}
 \caption{仓库 \code{Blog} 文件结构与核心职责概览}
 \label{tab:repo-tree}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.8cm}@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.7cm}@{}}
 \toprule
 文件 / 目录 & 主要功能与可核查内容 \\
 \midrule
-\code{Blog/settings.py}, \code{Blog/urls.py} & 环境变量密钥读取（带本地默认回退）、\code{Asia/Shanghai} 时区、认证跳转与根路由分发 \\
+\code{Blog/settings.py}, \code{Blog/urls.py} & 环境变量配置覆盖（含 \code{DJANGO\_DB\_PATH}）、\code{Asia/Shanghai} 时区、认证跳转与根路由 \\
 \code{blogs/models.py}, \code{blogs/admin.py} & \code{BlogPost} 定义与 \code{BlogPostAdmin}（列表、按作者/时间筛选、搜索、默认作者预填） \\
-\code{blogs/forms.py}, \code{blogs/views.py}, \code{blogs/urls.py} & \code{BlogPostForm} 去空白校验、\code{select\_related} 排序首页、发帖绑定作者与前置 403 编辑保护 \\
-\code{blogs/migrations/0001\_*.py}, \code{0002\_*.py} & 增量数据库迁移：0001 建表（19-1），0002 增加非空 \code{owner} 外键（19-5） \\
-\code{blogs/management/commands/seed\_demo.py} & 幂等演示初始化命令（创建超级用户 \code{admin}、作者 \code{alice/bob} 及 4 篇按时间递增博文） \\
-\code{accounts/}, \code{templates/}, \code{blogs/static/} & 注册/登录/POST 登出流程、公共 \code{base.html}、\code{403.html} 拒绝页与无外部 CDN 依赖的 \code{style.css} \\
-\code{blogs/tests.py}, \code{accounts/tests.py} & 19 项 Django \code{TestCase} 自动化测试，覆盖 CRUD、认证跳转、XSS 转义与 403 越权拦截 \\
-\code{docs/screenshots/}, \code{README.md}, \code{report/} & 本地实测浏览器截图（5 张）、仓库说明文档与本实验报告源码及编译 PDF \\
+\code{blogs/forms.py}, \code{blogs/views.py}, \code{blogs/urls.py} & \code{BlogPostForm} 去空白校验、\code{select\_related} 排序首页、发帖绑定作者与前置 403 拦截 \\
+\code{blogs/migrations/0001\_*.py}, \code{0002\_*.py} & 0001 建表（19-1）；0002 以 \code{AddField(null=True)} $\to$ \code{RunPython} 回填 $\to$ \code{AlterField} 升级 \\
+\code{blogs/management/commands/seed\_demo.py} & 本地演示幂等造数命令（超级用户 \code{admin}、作者 \code{alice/bob} 及 4 篇时序短文） \\
+\code{accounts/}, \code{templates/}, \code{blogs/static/} & 注册/登录/POST 登出流程、\code{base.html}、\code{403.html} 与离线样式表 \code{style.css} \\
+\code{blogs/tests.py}, \code{accounts/tests.py} & 23 项自动化测试（含 3 项旧稿迁移回归测试与后台建稿/权限门禁验证） \\
+\code{docs/screenshots/}, \code{README.md}, \code{report/} & 本地与临时库实测截图（7 张）、仓库说明文档与报告源码及编译 PDF \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -129,26 +131,31 @@
 \section{可复现性}
 
 \subsection{运行环境、依赖清单与数据恢复方式}
-实验在 Windows 11（x64）本地环境完成，实测软件版本为 Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite3。\code{requirements.txt} 仅声明 \code{Django>=5.1,<6.0}，前端样式完全使用本地静态文件 \code{blogs/static/blogs/style.css}，离线环境也可完整渲染。为避免提交含本地口令哈希的二进制数据库，\code{.gitignore} 排除了 \code{db.sqlite3}；克隆仓库后可通过标准迁移重建表结构，再用管理命令 \code{seed\_demo} 一键复现演示账号与 4 篇时序博文（也可直接执行 \code{python manage.py createsuperuser} 后在 \code{/admin/} 手动添加文章）。密钥、调试开关和允许主机均支持环境变量 \code{DJANGO\_SECRET\_KEY}、\code{DJANGO\_DEBUG} 与 \code{DJANGO\_ALLOWED\_HOSTS} 覆盖，本地未设置时自动回退至安全开发默认值。
+实验在 Windows 11（x64）本地环境完成，软件版本为 Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite3。\code{requirements.txt} 仅声明 \code{Django>=5.1,<6.0}，前端样式全部使用本地 \code{blogs/static/blogs/style.css}，离线即可渲染。\code{.gitignore} 排除了本地 \code{db.sqlite3}；\code{Blog/settings.py} 支持环境变量 \code{DJANGO\_SECRET\_KEY}、\code{DJANGO\_DEBUG}、\code{DJANGO\_ALLOWED\_HOSTS} 与 \code{DJANGO\_DB\_PATH}，未设置时回退至\textbf{仅限本地调试的占位默认值}（不可用于公网生产环境）。
 
-\subsection{完整运行步骤与实测验收输出}
-在项目根目录 \code{Blog/} 下依次执行以下五条命令即可完成安装、建表、造数、自动化验收与本地启动：
+\subsection{本地演示、手动建稿与报告编译步骤}
+在项目根目录 \code{Blog/} 下安装依赖后，可按本地演示（路径 A）或手动建管理员与后台发帖（路径 B）复现，并执行全量测试与报告编译：
+{\small
 \begin{verbatim}
 python -m pip install -r requirements.txt
+# 路径 A（本地演示/测试，可设 DJANGO_DB_PATH 指向临时库）；路径 B 改用 createsuperuser 登录 /admin/
 python manage.py migrate
 python manage.py seed_demo
 python manage.py test -v 2
 python manage.py runserver
+# 报告编译（report/ 运行两遍 xelatex main.tex，或在根目录运行 Tectonic 后复制到 output/pdf/）：
+tectonic -X compile report\main.tex --outdir report\build
 \end{verbatim}
-实测中，\code{migrate} 在空白数据库上顺序应用全部内置迁移及 \code{blogs.0001\_initial}、\code{blogs.0002\_blogpost\_owner} 且 \code{makemigrations --check} 无遗漏变更；连续运行两次 \code{seed\_demo} 首次创建 3 个演示账号（超级用户 \code{admin}、普通用户 \code{alice} 与 \code{bob}）和 4 篇博文，第二次输出 \code{0 newly created} 验证幂等性；\code{python manage.py test -v 2} 在内存 SQLite 数据库上自动运行 19 项测试并全部通过（耗时 10.90 s，\code{OK}）；随后启动本地服务访问 \code{http://127.0.0.1:8000/} 与 \code{/admin/} 逐项交互核验。
+}
+演示命令 \code{seed\_demo} 仅用于本地演示，幂等创建 3 个账号（超管 \code{admin/AdminPass2026!}、作者 \code{alice/AlicePass2026!}、\code{bob/BobPass2026!}）及 4 篇短文；Tectonic 编译后将 \code{report/build/main.pdf} 复制至 \code{output/pdf/project3-report.pdf}。实测完成四项核验：（1）全新临时 SQLite 上 \code{migrate} 顺序应用 \code{0001} 与 \code{0002}，连跑两次 \code{seed\_demo} 第二次输出 \code{0 newly created}；（2）已有本地库上 \code{makemigrations --check --dry-run} 与 \code{migrate --plan} 无待变更项且未改动 \code{db.sqlite3}；（3）\code{python manage.py test -v 2} 在内存库跑过 23 项测试（23/23 \code{OK}，18.41 s），含 3 项 19-1 旧稿迁移回归；（4）在临时库实测后台连建两篇短文、前台发帖编辑与 403 拦截。
 
 % ============================================================
 % 03 结果与证据
 % ============================================================
 \section{结果与证据}
 
-\subsection{公开浏览、时间排序与后台管理证据（19-1）}
-首页默认按发布时间倒序（\code{-date\_added, -id}）列出全部文章，并在页眉提供 \code{Newest First} / \code{Oldest First}（\code{?order=desc|asc}）切换按钮，兼顾博客常见倒序浏览习惯与严格升序时间线核查；遇到非法 \code{order} 参数时自动回退至默认倒序。图~\ref{fig:home-compare} 对比了匿名访客与已登录作者 \code{@alice} 访问同一首页时的差异：匿名访客可阅读所有作者发布的 4 篇文章，导航栏仅显示登录/注册按钮且不暴露编辑入口；\code{@alice} 登录后，导航栏切换为 \code{@alice} 身份标签、\code{New Post} 与 POST 登出表单，卡片区仅对其本人文章（2026-12-07）显示 \code{Edit Post}，而对 \code{@bob} 与 \code{@admin} 的文章标明只读。图~\ref{fig:admin} 为超级用户 \code{admin} 登录 \code{/admin/blogs/blogpost/} 后的后台列表，完整呈现文章编号、标题、作者、创建/更新时间与右侧按作者/日期筛选栏。
+\subsection{公开浏览、后台创建两篇短文与前台发帖/编辑/拦截实测}
+首页默认按 \code{(-date\_added, -id)} 倒序展示全部文章，并通过 \code{?order=desc|asc} 支持严格升序切换，非法参数回退默认倒序。图~\ref{fig:home-compare} 对比了匿名访客与已登录作者 \code{@alice} 访问首页的结果：匿名访客可浏览全部文章且无编辑入口；\code{@alice} 仅在本人文章看到 \code{Edit Post}，他人文章标明只读。图~\ref{fig:admin} 为临时库实测中超级用户 \code{admin} 在 \code{/admin/blogs/blogpost/add/} 连续新建两篇短文（\code{Admin Short Post \#1} 与 \code{\#2}）后的后台画面，顶部清晰呈现绿色成功提示 \code{was added successfully}，列表按时间展示作者与时间戳。图~\ref{fig:frontend-and-403}(a) 展示了 \code{@alice} 在同一临时库上经 \code{/new\_post/} 发帖并经 \code{/edit\_post/} 修改保存后的首页反馈（绿色成功提示 \code{Your changes have been saved.}、修改后的文章与两篇后台短文按序呈现）；图~\ref{fig:frontend-and-403}(b) 展示了 \code{@alice} 越权访问 \code{@bob} 文章编辑路由 \code{/edit\_post/4/} 时在表单实例化前即被 HTTP 403 拦截。
 
 \begin{figure}[H]
 \centering
@@ -163,26 +170,23 @@ python manage.py runserver
 \fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/02_home_alice.png}}\\[2pt]
 {\small (b) \code{@alice} 登录后首页（仅本人文章显示 \code{Edit Post}）}
 \end{minipage}
-\caption{首页公开访问与按身份区分操作权限的实测页面对照（4 篇演示博文按时间顺序展示）。}
+\caption{公开浏览与按作者身份区分操作入口的实测页面对照（其余预填编辑表单截图见仓库 \code{docs/screenshots/03\_edit\_own\_post.png}）。}
 \label{fig:home-compare}
 \end{figure}
 \vspace{-4pt}
 \begin{figure}[H]
 \centering
-\fbox{\includegraphics[width=0.95\linewidth]{../docs/screenshots/05_admin_posts.png}}
-\caption{Django Admin 后台 \code{/admin/blogs/blogpost/} 列表页（超级用户 \code{admin} 登录），展示作者关联、时间戳与筛选器。}
+\fbox{\includegraphics[width=0.95\linewidth]{../docs/screenshots/06_admin_created_success.png}}
+\caption{临时库实测 Django Admin 连续新增两篇短文（\code{Admin Short Post \#1/\#2}）后的成功提示栏与文章列表。}
 \label{fig:admin}
 \end{figure}
-
-\subsection{表单编辑与跨用户所有权保护证据（19-5）}
-发帖与编辑视图均加上 \code{@login\_required} 装饰器，未登录请求会返回 302 并携带 \code{?next=...} 跳往登录页；发帖保存时先 \code{form.save(commit=False)} 再由服务端强制赋值 \code{post.owner = request.user}。在 \code{edit\_post} 中，取出目标对象后先执行 \code{\_is\_post\_owner(post, request.user)} 校验 \code{post.owner\_id == request.user.id}，不通过则在实例化 \code{BlogPostForm} 之前直接返回 \code{HTTP 403 Forbidden}。图~\ref{fig:edit-vs-403}(a) 展示了 \code{@alice} 访问本人文章 \code{/edit\_post/3/} 时正常预填标题和正文；图~\ref{fig:edit-vs-403}(b) 展示了 \code{@alice} 直接访问 \code{@bob} 的文章编辑链接 \code{/edit\_post/4/} 时，服务端立即返回 HTTP 403 并渲染权限拒绝页面，未暴露表单也未写入数据库。
-
+\vspace{-4pt}
 \begin{figure}[H]
 \centering
 \begin{minipage}[t]{0.488\linewidth}
 \centering
-\fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/03_edit_own_post.png}}\\[2pt]
-{\small (a) \code{@alice} 编辑本人文章 \code{/edit\_post/3/}（HTTP 200）}
+\fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/07_frontend_create_edit_saved.png}}\\[2pt]
+{\small (a) \code{@alice} 前台发帖并编辑保存后的首页反馈（HTTP 200）}
 \end{minipage}
 \hfill
 \begin{minipage}[t]{0.488\linewidth}
@@ -190,29 +194,29 @@ python manage.py runserver
 \fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/04_forbidden_403.png}}\\[2pt]
 {\small (b) \code{@alice} 越权访问 \code{/edit\_post/4/}（HTTP 403 拦截）}
 \end{minipage}
-\caption{19-5 所有权保护实测对照：作者本人可正常预填并修改文章，非作者直接访问编辑路由在表单处理前即被 403 拦截。}
-\label{fig:edit-vs-403}
+\caption{19-1/19-5 核心写操作与越权保护实测对照：作者本人发帖与编辑均落库反馈，非作者访问编辑页在表单前即遭 403 拦截。}
+\label{fig:frontend-and-403}
 \end{figure}
 
-\subsection{自动化功能与安全测试结果}
-为验证各接口在正常路径与恶意请求下的行为一致性，在 \code{blogs/tests.py} 与 \code{accounts/tests.py} 中编写了 6 个测试类共 19 项自动化用例（表~\ref{tab:tests}），运行 \code{python manage.py test -v 2} 全部通过（19/19 \code{OK}，耗时 10.90 s）。
+\subsection{核心需求验收矩阵与 23 项自动化测试结果}
+表~\ref{tab:acceptance} 将 19-1、19-5 全部核心需求及旧稿迁移回归一一映射到实测响应码、数据库断言与自动化用例（\code{python manage.py test -v 2}：7 个测试类共 23/23 通过，耗时 18.41 s）。
 
 \begin{table}[H]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\caption{自动化测试分组与核心验证断言（\code{python manage.py test -v 2}：19/19 通过）}
-\label{tab:tests}
-\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{8.6cm}c@{}}
+\setlength{\tabcolsep}{3pt}
+\caption{19-1 / 19-5 核心功能与迁移回归验收证据表（\code{python manage.py test -v 2}：23/23 通过）}
+\label{tab:acceptance}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.15cm} >{\raggedright\arraybackslash}p{3.65cm} >{\raggedright\arraybackslash}p{6.35cm} c @{}}
 \toprule
-测试类 & 用例数 & 验证内容与关键断言 & 结果 \\
+验收项与测试类 & 验证场景与输入 & 实测响应码、数据库断言与画面证据 & 用例 \\
 \midrule
-\code{AccountsAuthTests} & 4 & 注册成功自动登录、口令不一致拦截、已登录访问注册跳回首页、登录保留 \code{next} 及 POST 登出清除会话 & 4/4 通过 \\
-\code{BlogPostModelTests} & 2 & \code{\_\_str\_\_} 短标题原样返回与超 50 字截断；删除作者时 \code{CASCADE} 级联清理其文章 & 2/2 通过 \\
-\code{PublicBlogViewsTests} & 4 & 匿名 200 浏览全部文章、\code{desc/asc} 排序与非法参数回退、不存在 ID 返回 404、\code{<script>} XSS 自动转义 & 4/4 通过 \\
-\code{AuthenticatedBlogCrudTests} & 4 & 匿名 GET/POST 均 302 跳转且不写库；发帖去首尾空白并忽略伪造 \code{owner} 参数；纯空白被拒；作者编辑保留原 \code{date\_added} & 4/4 通过 \\
-\code{OwnershipSecurityTests} & 4 & 非作者 GET 返回 403 且无表单；非作者伪造 POST 在表单前 403 拦截且库记录未变；非作者超级用户前台同样受限；首页仅展示本人编辑链接 & 4/4 通过 \\
-\code{BlogAdminTests} & 1 & 超级用户登录 \code{/admin/blogs/blogpost/} 并通过后台表单成功新增 \code{BlogPost} & 1/1 通过 \\
+后台建稿与门禁\newline\code{BlogAdminTests} & 超管经 \code{/admin/.../add/} 连建 2 篇短文；普通/未激活员工访问后台 & 均返 302 $\to$ 200 含 \code{was added successfully}，库增 2 篇且首页按序展示（图~\ref{fig:admin}）；普通与 \code{is\_staff,!is\_active} 均 302 跳后台登录 & 2/2 \\
+公开浏览与排序\newline\code{PublicBlogViewsTests} & 匿名访问 \code{/}、\code{?order=asc|bad}、\code{/posts/<id>/} 及含 \code{<script>} 博文 & 匿名 200 无编辑链接；倒序/升序与非法参数回退精确匹配；缺 ID 返 404；XSS 载荷转义为 \code{\&lt;script\&gt;}（图~\ref{fig:home-compare}） & 4/4 \\
+前台发帖与编辑\newline\code{AuthenticatedBlogCrudTests} & 匿名 GET/POST 写路由；\code{@alice} 发帖（夹带伪造 \code{owner}）、纯空白与本人编辑 & 匿名 302 跳登录且 0 写入；发帖去空白且强绑 \code{owner=alice}；纯空白报错不写库；编辑更新标题正文且保留 \code{date\_added}（图~\ref{fig:frontend-and-403}(a)） & 4/4 \\
+非作者越权拦截\newline\code{OwnershipSecurityTests} & \code{@bob} 与非作者超管对 \code{@alice} 博文发 GET/POST \code{/edit\_post/<id>/} & 均在表单实例化前返 \textbf{HTTP 403}，响应无表单按钮，\code{refresh\_from\_db()} 证实标题正文零改动；首页隐藏他人编辑链接（图~\ref{fig:frontend-and-403}(b)） & 4/4 \\
+注册登录与模型\newline\code{AccountsAuthTests},\newline\code{BlogPostModelTests} & 注册自动登录、口令不一致、保留 \code{next}、POST 登出、\code{\_\_str\_\_} 与级联删 & 注册写库并建会话；登出清会话；超 50 字截断；删作者时 \code{CASCADE} 同步删其博文 & 6/6 \\
+旧稿迁移升级\newline\code{LegacyMigrationTests} & \code{MigrationExecutor} 从 \code{0001}+\code{auth 0012} 迁至 \code{0002}（三组场景） & 含 \code{id=1} 普通用户与 \code{id=7} 超管时旧稿归 \code{id=7}；无管理员时归禁用不可登录占位号（\code{!is\_active}、口令以 \code{!} 开头）；空表不建占位号 & 3/3 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -224,20 +228,19 @@ python manage.py runserver
 
 \subsection{关键设计决策与安全机制比较}
 \begin{enumerate}
-\item 越权编辑返回 HTTP 403 而非 404：教材第 19 章的私有学习笔记（Learning Log）对非本人条目抛出 \code{Http404}，意在隐藏私有资源是否存在。但在 19-5 受保护博客场景下，所有文章均已在首页与详情页公开可见，资源本身并非机密；此时返回 \code{HTTP 403 Forbidden} 更符合 HTTP 语义，也能明确告知用户原因并提供只读返回链接。实现中直接以 \code{render(..., '403.html', status=403)} 返回，既保证校验位于 \code{BlogPostForm} 实例化之前，也避免了 \code{DEBUG=True} 时仅显示无样式错误页。
-\item 模板隐藏按钮配合服务端双重校验：在模板中按 \code{user == post.owner} 隐藏 \code{Edit Post} 只是界面体验优化，无法阻止用户手工构造 \code{/edit\_post/<id>/} 的 GET/POST 请求，或在发帖表单中篡改 \code{owner} 参数。本系统通过服务端 \code{@login\_required}、前置 \code{\_is\_post\_owner} 拦截以及 \code{ModelForm} 字段白名单加 \code{post.owner = request.user} 赋值构成多层防护，并由 \code{OwnershipSecurityTests} 与 \code{AuthenticatedBlogCrudTests} 直接模拟伪造 POST 载荷完成验证。
-\item 查询开销与排序确定性：首页和详情页均采用 \code{BlogPost.objects.select\_related('owner')} 做外键预连接，将拉取 $N$ 篇文章及其作者名的查询从 $N+1$ 次降至单次 SQL \code{JOIN}。排序键采用 \code{(-date\_added, -id)} 与 \code{(date\_added, id)} 双字段组合，保证同一毫秒内创建的两篇文章顺序依然确定。
+\item 越权编辑返回 HTTP 403 而非 404：教材私有学习笔记（Learning Log）对非本人条目抛 \code{Http404} 以隐藏私有资源是否存在；而 19-5 博客中全部文章均已在首页公开可见，资源存在性并非秘密。直接在前置校验失败时返回 \code{render(..., '403.html', status=403)} 既符合 HTTP 语义，又保证校验严格位于 \code{BlogPostForm} 实例化之前，且在 \code{DEBUG=True} 本地调试下也能展示明确提示与只读返回入口。
+\item 前端隐藏入口与服务端双重校验互补：模板按 \code{user == post.owner} 隐藏 \code{Edit Post} 仅作界面引导，无法防御直接向 \code{/edit\_post/<id>/} 发送伪造请求或向 \code{/new\_post/} 注入 \code{owner} 参数。服务端通过 \code{@login\_required}、前置 \code{\_is\_post\_owner} 拦截、\code{BlogPostForm} 字段白名单及 \code{post.owner = request.user} 强制绑定形成完整防护，并由 \code{OwnershipSecurityTests} 确认数据库在越权 POST 后保持不变。
+\item 查询开销与排序确定性：首页与详情页均使用 \code{BlogPost.objects.select\_related('owner')} 做外键预连接，避免逐条查询作者名引发 $N+1$ 次 SQL；排序采用 \code{(-date\_added, -id)} 与 \code{(date\_added, id)} 双键，保证同毫秒内创建的博文顺序依然确定。
 \end{enumerate}
 
-\subsection{开发过程中的排错记录}
+\subsection{问题复现、迁移修复与排错记录}
 \begin{enumerate}
-\item Django 5.2 登出请求变更：Django 5.0 起 \code{LogoutView} 默认移除了 GET 登出以防范跨站登出攻击（CSRF）。设计导航栏时改用携带 \code{\{\% csrf\_token \%\}} 的 \code{<form method="post">} 按钮，并在 \code{AccountsAuthTests} 中以 POST 请求验证会话清理。
-\item 增量迁移加入非空 \code{owner} 外键：从 19-1（无作者字段）演进到 19-5（非空外键）时，\code{makemigrations} 在非交互管道输入下因回车换行解析触发 \code{EOFError}。通过明确编写 \code{0002\_blogpost\_owner.py}（带一次性默认值与 \code{preserve\_default=False}），并用 \code{makemigrations --check --dry-run} 及空白内存库全量迁移测试确认了向前与从零建表的一致性。
-\item 本地端到端截图验证排查：初次在本地启动 \code{runserver 127.0.0.1:8765} 抓取界面图时，Windows 系统保留端口区间导致绑定权限失败，且本机代理截获了回环请求；切换为可用端口并设置 \code{NO\_PROXY=127.0.0.1,localhost} 后，5 组真实浏览器走查与截图全部顺利完成。
+\item 19-1 旧数据升级 \code{0002} 迁移失败与显式数据迁移修复：初版 \code{0002\_blogpost\_owner.py} 在 \code{AddField} 中写死了 \code{default=1}。空库测试时表内无旧行掩盖了该隐患，但在独立复核中用 \code{MigrationExecutor} 先迁至 \code{blogs 0001} 与 \code{auth 0012}、仅创建 \code{id=7} 超级用户并保留 19-1 旧博文后再迁 \code{0002}，直接触发外键 \code{IntegrityError}；若库中恰有 \code{id=1} 普通用户，还会把旧稿误归给该普通用户。随后将 \code{0002} 重构为三步显式迁移：（a）先以 \code{null=True} 添加 \code{owner}；（b）\code{RunPython} 仅在存在 \code{owner\_\_isnull=True} 旧稿时运行，按“最小 \code{id} 已激活超级用户 $\to$ 其余超级用户 $\to$ 最小 \code{id} 已激活管理员”确定性归属，若全库无管理员则创建不碰撞的禁用占位账号（\code{is\_active=False} 且通过 \code{make\_password(None)} 写入不可用口令），绝不无故启用可登录账号也不误归普通用户；（c）最后 \code{AlterField} 恢复非空约束。由于最终表结构与初版一致，该修复同时兼容空库、19-1 旧库及已完成 \code{0002} 的既有本地库，3 项 \code{LegacyMigrationTests} 回归全部通过。
+\item Django 5.2 POST 登出与本地验证排查：Django 5.0+ 的 \code{LogoutView} 已移除 GET 登出以防 CSRF，导航栏采用带 \code{csrf\_token} 的 POST 表单按钮并由 \code{AccountsAuthTests} 验证会话清除。此外，本地实测曾遇到 Windows 保留端口 8765 绑定受限、代理截获回环以及自动化脚本误点导航栏首个 \code{submit}（登出按钮）等问题，分别通过自动选端口、设置 \code{NO\_PROXY} 与限定 \code{section.form-card button[type="submit"]} 选择器定位解决。
 \end{enumerate}
 
 \subsection{局限性与后续改进方向}
-本系统仍有三处可扩展空间：其一，当前仅覆盖 19-1 与 19-5 要求的浏览、发布与编辑流程，尚未加入文章删除（带二次确认与同等 403 保护）、分页（\code{Paginator}）与关键字检索，文章数量增多后首页单页加载会变长；其二，正文当前以纯文本 \code{linebreaks} 渲染以天然防范 XSS，若未来支持 Markdown 富文本需在服务端引入 \code{bleach} 等白名单清洗库；其三，现有配置面向课程本地复现（SQLite、开发态默认 \code{DEBUG} 与无 HTTPS），若部署到公网生产环境需切换 PostgreSQL、配置 \code{WhiteNoise} 静态文件服务与强制 HTTPS/安全 Cookie 标头。
+本系统目前有三个边界待扩展：一是功能上严格对齐 19-1 与 19-5，尚未实现文章删除（需配二次确认与同等 403 保护）、分页（\code{Paginator}）和关键词检索，数据量增大后首页会拉长；二是正文以纯文本 \code{linebreaks} 渲染以天然防 XSS，若后续支持 Markdown 富文本需在服务端接入白名单 HTML 清洗；三是当前设置与演示账号仅面向本地课程复现，公网部署需切换 PostgreSQL、配置静态资源服务及强制 HTTPS 与安全 Cookie 标头。
 
 % ============================================================
 % 批阅与成绩评定页（深圳大学实验报告标准模板）

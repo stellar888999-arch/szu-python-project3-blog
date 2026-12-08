@@ -1,60 +1,94 @@
 # 小项目 3：Django 受保护博客系统（19-1 & 19-5）
 
-基于 Django 5.2 实现的多用户博客应用，完成《Python Crash Course》练习 19-1（Blog）与 19-5（Protected Blog）的全部功能：公开按时间顺序浏览全部文章、Django Admin 后台管理、用户注册/登录/登出、发帖与编辑表单，以及表单处理前的作者所有权校验（HTTP 403 拦截）。
+基于 Django 5.2 实现的多用户博客应用，完成《Python Crash Course》练习 19-1（Blog）与 19-5（Protected Blog）：公开按时间顺序浏览全部文章、Django Admin 后台建稿管理、用户注册/登录/登出、前台发帖与编辑表单，以及表单处理前的作者所有权校验（HTTP 403 拦截）。
 
 实验报告位于 [output/pdf/project3-report.pdf](output/pdf/project3-report.pdf)，LaTeX 源码见 [report/main.tex](report/main.tex)。
 
 ## 环境与依赖
 
-实测运行环境为 Windows 11 (x64)、Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite3 数据库，无需额外外部数据库或第三方前端 CDN。依赖清单见 [requirements.txt](requirements.txt)。
+实测运行环境为 Windows 11 (x64)、Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite3 数据库，无外部数据库或第三方前端 CDN 依赖。依赖清单见 [requirements.txt](requirements.txt)（仅声明 `Django>=5.1,<6.0`）。
 
-## 快速运行与复现
+`Blog/settings.py` 支持通过环境变量 `DJANGO_SECRET_KEY`、`DJANGO_DEBUG`、`DJANGO_ALLOWED_HOSTS`、`DJANGO_DB_PATH` 覆盖配置；未设置时使用仅限本地调试的占位默认值（不适用于公网生产环境），默认数据库为项目根目录下的 `db.sqlite3`。
 
-在项目根目录 `Blog/` 下依次执行：
+## 快速运行与完整复现
+
+在项目根目录 `Blog/` 下先安装依赖：
 
 ```powershell
 python -m pip install -r requirements.txt
+```
+
+### 方式 A：本地演示一键初始化（含测试与启动）
+
+```powershell
 python manage.py migrate
 python manage.py seed_demo
 python manage.py test -v 2
 python manage.py runserver
 ```
 
-- `python manage.py migrate` 按迁移记录（`blogs/migrations/0001_initial.py`、`0002_blogpost_owner.py`）在本地生成 `db.sqlite3`。仓库不提交本地 `db.sqlite3`，以保证每次克隆都能从零复现。
-- `python manage.py seed_demo` 是幂等初始化命令，仅用于本地演示，会创建 3 个测试账号与 4 篇按时间递增的短博文：
-  - 管理员：`admin` / `AdminPass2026!`（可登录 `/admin/` 管理文章与用户）
+- `python manage.py migrate` 在本地按迁移记录（`blogs/migrations/0001_initial.py`、`0002_blogpost_owner.py`）创建表结构。仓库通过 `.gitignore` 排除本地 `db.sqlite3`；若需在不改动本地 `db.sqlite3` 的前提下单独验证，可先设置环境变量 `$env:DJANGO_DB_PATH="$env:TEMP\blog_verify.sqlite3"` 再执行迁移或造数。
+- `python manage.py seed_demo` 是幂等初始化命令，**仅用于本地演示**，会创建 3 个演示账号与 4 篇按时间递增的短博文（重复执行返回 `0 newly created`）：
+  - 超级用户：`admin` / `AdminPass2026!`（用于本地登录 `/admin/`）
   - 普通作者：`alice` / `AlicePass2026!`、`bob` / `BobPass2026!`
-- 也可以不运行 `seed_demo`，直接执行标准流程 `python manage.py createsuperuser` 并在 `/admin/` 或 `/accounts/register/` 手动创建账号和博文。
-- `python manage.py test -v 2` 运行全部 19 项自动化测试（覆盖模型、公开浏览与排序、注册/登录/登出、表单校验、XSS 自动转义、跨用户 GET/POST 403 拦截及 Admin 后台发帖）。
+- `python manage.py test -v 2` 在独立内存测试库上运行全部 **23 项自动化测试**（涵盖模型、公开浏览与排序、注册/登录/POST 登出、表单去空白校验、XSS 转义、伪造 `owner` 防护、跨用户 GET/POST 403 拦截、后台创建两篇短文与 `active staff` 门禁，以及 3 项 19-1 旧数据迁移回归测试）。
+
+### 方式 B：按题面 19-1 / 19-5 手动建立管理员与博文
+
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+1. 访问 `http://127.0.0.1:8000/admin/`，用刚创建的超级用户登录并在 `Blogs -> Blog posts -> Add blog post` 手动创建至少两篇短博文。
+2. 访问 `http://127.0.0.1:8000/` 匿名确认全部文章公开按时间顺序展示（支持 `Newest First` / `Oldest First` 切换）。
+3. 通过 `/accounts/register/` 注册普通用户并登录后，访问 `/new_post/` 发帖、`/edit_post/<id>/` 编辑本人文章，并测试直接访问他人文章编辑路由触发 HTTP 403 拦截。
+
+### 实验报告编译
+
+进入 `report/` 目录使用 XeLaTeX 编译两次，或使用 Tectonic 编译并复制到 `output/pdf/project3-report.pdf`：
+
+```powershell
+# 使用 XeLaTeX（任选其一）
+Set-Location report
+xelatex -interaction=nonstopmode main.tex
+xelatex -interaction=nonstopmode main.tex
+Copy-Item main.pdf ..\output\pdf\project3-report.pdf -Force
+
+# 或使用 Tectonic（在项目根目录执行）
+tectonic -X compile report\main.tex --outdir report\build
+Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
+```
 
 ## 项目结构
 
 | 文件 / 目录 | 说明 |
 | --- | --- |
 | `manage.py` | Django 命令行入口 |
-| `Blog/settings.py`, `Blog/urls.py` | 项目配置（环境变量读取密钥、时区 `Asia/Shanghai`、认证跳转）与根路由 |
+| `Blog/settings.py`, `Blog/urls.py` | 项目配置（支持环境变量覆盖密钥/调试/主机/数据库路径、时区 `Asia/Shanghai`、认证跳转）与根路由 |
 | `blogs/models.py` | `BlogPost` 模型（`title`, `text`, `date_added`, `date_updated`, `owner`） |
 | `blogs/admin.py` | `BlogPostAdmin` 注册（列表展示、按作者/日期筛选、检索与默认作者预填） |
-| `blogs/forms.py` | `BlogPostForm`（标题/正文非空及去首尾空白校验） |
-| `blogs/views.py`, `blogs/urls.py` | 首页时间排序、详情页、发帖页与带前置所有权校验的编辑页 |
-| `blogs/migrations/` | 增量数据库迁移（`0001_initial.py` 建表，`0002_blogpost_owner.py` 关联作者） |
+| `blogs/forms.py` | `BlogPostForm`（标题/正文非空及去首尾空白校验，字段白名单不含 `owner`） |
+| `blogs/views.py`, `blogs/urls.py` | 首页时间排序（`select_related('owner')`）、详情页、发帖页与带前置 403 所有权校验的编辑页 |
+| `blogs/migrations/` | 增量迁移：`0001_initial.py` 建表；`0002_blogpost_owner.py` 通过 `AddField(null=True)` → `RunPython` 确定性回填旧稿作者 → `AlterField(null=False)` 安全升级 |
 | `blogs/management/commands/seed_demo.py` | 本地演示数据幂等初始化命令 |
-| `blogs/tests.py`, `accounts/tests.py` | 19 项自动化功能与访问控制测试 |
+| `blogs/tests.py`, `accounts/tests.py` | 23 项自动化功能、权限与旧稿迁移回归测试 |
 | `accounts/` | 用户注册视图（`UserCreationForm` + 自动登录）与认证路由/模板 |
 | `templates/`, `blogs/templates/`, `blogs/static/` | 公共基础模板、`403.html`、各业务模板与离线可用样式表 `style.css` |
-| `docs/screenshots/` | 本地运行实测界面截图 |
-| `report/main.tex`, `output/pdf/project3-report.pdf` | 深圳大学实验报告 LaTeX 源码与编译 PDF |
+| `docs/screenshots/` | 本地与临时库实测浏览器截图（7 张） |
+| `report/main.tex`, `output/pdf/project3-report.pdf` | 深圳大学实验报告 LaTeX 源码与编译 PDF（正文 ≤ 5 页） |
 
 ## 路由与访问控制矩阵
 
 | 路由 | 视图 | 匿名访客 | 非作者已登录用户 | 文章作者 |
 | --- | --- | --- | --- | --- |
-| `/`（支持 `?order=desc\|asc`） | `blogs:index` | 200 公开浏览 | 200 公开浏览（仅本人文章显示编辑入口） | 200 公开浏览 + 显示编辑入口 |
+| `/`（支持 `?order=desc\|asc`） | `blogs:index` | 200 公开浏览 | 200 公开浏览（他人文章只读） | 200 公开浏览 + 显示编辑入口 |
 | `/posts/<id>/` | `blogs:post_detail` | 200 公开阅读 | 200 只读 | 200 阅读 + 显示编辑入口 |
 | `/new_post/` | `blogs:new_post` | 302 跳转登录页 | 200 表单 / POST 绑定当前用户 | 200 表单 / POST 绑定当前用户 |
 | `/edit_post/<id>/` | `blogs:edit_post` | 302 跳转登录页 | **403 拦截（表单处理前拒绝 GET/POST）** | 200 预填表单 / POST 保存更新 |
 | `/accounts/register/`, `login/`, `logout/` | `accounts:*` | 注册 / 登录 | 已登录访问注册跳回首页；POST 登出 | 同左 |
-| `/admin/` | Django Admin | 跳转后台登录 | 拒绝进入后台 | 仅 `is_staff`/`is_superuser` 可进入 |
+| `/admin/` | Django Admin | 302 跳转后台登录 | 仅已激活且 `is_staff=True`（并具备超级用户身份或模型权限）可进入；普通用户与未激活员工均被拒绝 | 同左 |
 
 ## 运行界面截图
 
@@ -62,10 +96,10 @@ python manage.py runserver
 | :---: | :---: |
 | ![Public home page](docs/screenshots/01_home_public.png) | ![Logged-in home page](docs/screenshots/02_home_alice.png) |
 
-| `@alice` 编辑本人文章（表单预填） | `@alice` 越权访问 `@bob` 文章编辑页（HTTP 403 拦截） |
+| Django Admin 后台新增两篇短文后的成功提示与列表（临时库实测） | 前台 `/new_post/` 发帖并 `/edit_post/` 编辑保存结果（临时库实测） |
+| :---: | :---: |
+| ![Admin created two short posts](docs/screenshots/06_admin_created_success.png) | ![Front-end create and edit saved](docs/screenshots/07_frontend_create_edit_saved.png) |
+
+| `@alice` 编辑本人文章（预填表单） | `@alice` 越权访问 `@bob` 文章编辑页（HTTP 403 拦截） |
 | :---: | :---: |
 | ![Edit own post](docs/screenshots/03_edit_own_post.png) | ![403 Forbidden](docs/screenshots/04_forbidden_403.png) |
-
-Django Admin 后台文章列表（超级用户 `admin` 登录）：
-
-![Django Admin BlogPost changelist](docs/screenshots/05_admin_posts.png)
