@@ -47,17 +47,27 @@ python manage.py runserver
 
 ### 实验报告编译
 
-进入 `report/` 目录使用 XeLaTeX 编译两次，或使用 Tectonic 编译并复制到 `output/pdf/project3-report.pdf`：
+报告源码使用 `xeCJK` 排版，优先加载 `Noto Serif CJK SC` 字体，系统未安装时自动回退至 Windows 宋体 `SimSun`（见 `report/main.tex` 第 4–5 行）。以下两种方式均从项目根目录 `Blog/` 执行，且会自动创建输出目录（干净检出不包含被 `.gitignore` 忽略的 `report/build/`）：
+
+**方式 1：使用 XeLaTeX（需编译两遍以稳定交叉引用）**
 
 ```powershell
-# 使用 XeLaTeX（任选其一）
-Set-Location report
+Push-Location report
 xelatex -interaction=nonstopmode main.tex
 xelatex -interaction=nonstopmode main.tex
-Copy-Item main.pdf ..\output\pdf\project3-report.pdf -Force
+Pop-Location
+New-Item -ItemType Directory -Force output\pdf | Out-Null
+Copy-Item report\main.pdf output\pdf\project3-report.pdf -Force
+```
 
-# 或使用 Tectonic（在项目根目录执行）
-tectonic -X compile report\main.tex --outdir report\build
+**方式 2：使用 Tectonic**
+
+```powershell
+Push-Location report
+New-Item -ItemType Directory -Force build | Out-Null
+tectonic -X compile main.tex --outdir build
+Pop-Location
+New-Item -ItemType Directory -Force output\pdf | Out-Null
 Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
 ```
 
@@ -88,7 +98,8 @@ Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
 | `/new_post/` | `blogs:new_post` | 302 跳转登录页 | 200 表单 / POST 绑定当前用户 | 200 表单 / POST 绑定当前用户 |
 | `/edit_post/<id>/` | `blogs:edit_post` | 302 跳转登录页 | **403 拦截（表单处理前拒绝 GET/POST）** | 200 预填表单 / POST 保存更新 |
 | `/accounts/register/`, `login/`, `logout/` | `accounts:*` | 注册 / 登录 | 已登录访问注册跳回首页；POST 登出 | 同左 |
-| `/admin/` | Django Admin | 302 跳转后台登录 | 仅已激活且 `is_staff=True`（并具备超级用户身份或模型权限）可进入；普通用户与未激活员工均被拒绝 | 同左 |
+| `/admin/` | Django Admin 后台入口 | 302 跳转后台登录 | 普通用户与未激活员工（`!is_active`）302 跳转后台登录；已激活 `is_staff`（即使无模型权限）返回 **200** 进入后台首页 | 超级用户及已激活 `is_staff` 返回 200 |
+| `/admin/blogs/blogpost/` | `BlogPostAdmin` 模型管理页 | 302 跳转后台登录 | 普通用户与未激活员工 302 跳转登录；无 `BlogPost` 模型权限的已激活 `is_staff` 返回 **403** | 具备 `BlogPost` 权限的已激活 `is_staff` 或超级用户返回 200（可增改删） |
 
 ## 运行界面截图
 

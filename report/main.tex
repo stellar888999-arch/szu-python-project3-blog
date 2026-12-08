@@ -93,7 +93,8 @@
 \code{/new\_post/} & \code{blogs:new\_post} & 302 跳转登录 & 200 表单 / POST 绑定本人 & 200 表单 / POST 绑定本人 \\
 \code{/edit\_post/<id>/} & \code{blogs:edit\_post} & 302 跳转登录 & \textbf{403 拒绝（表单前拦截）} & 200 预填表单 / POST 保存更新 \\
 \code{/accounts/*} & \code{accounts:*} & 注册或登录 & 已登录注册跳首页；POST 登出 & 同左 \\
-\code{/admin/} & Django Admin & 302 跳转登录 & 普通用户与未激活员工被拒 & 需 \code{is\_active} 且 \code{is\_staff}（含权限/超管） \\
+\code{/admin/} & Django Admin 入口 & 302 跳转登录 & 普通用户与未激活员工 302；无模型权限的已激活 \code{is\_staff} 返 200 & 超级用户及已激活 \code{is\_staff} 返 200 \\
+\code{/admin/blogs/blogpost/} & \code{BlogPostAdmin} & 302 跳转登录 & 普通/未激活员工 302；无模型权限的已激活 \code{is\_staff} 返 \textbf{403} & 含 \code{BlogPost} 权限的已激活 \code{is\_staff} 或超管返 200 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -134,7 +135,7 @@
 实验在 Windows 11（x64）本地环境完成，软件版本为 Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite3。\code{requirements.txt} 仅声明 \code{Django>=5.1,<6.0}，前端样式全部使用本地 \code{blogs/static/blogs/style.css}，离线即可渲染。\code{.gitignore} 排除了本地 \code{db.sqlite3}；\code{Blog/settings.py} 支持环境变量 \code{DJANGO\_SECRET\_KEY}、\code{DJANGO\_DEBUG}、\code{DJANGO\_ALLOWED\_HOSTS} 与 \code{DJANGO\_DB\_PATH}，未设置时回退至\textbf{仅限本地调试的占位默认值}（不可用于公网生产环境）。
 
 \subsection{本地演示、手动建稿与报告编译步骤}
-在项目根目录 \code{Blog/} 下安装依赖后，可按本地演示（路径 A）或手动建管理员与后台发帖（路径 B）复现，并执行全量测试与报告编译：
+在项目根目录 \code{Blog/} 下安装依赖后，可按本地演示（路径 A）或手动建管理员与后台发帖（路径 B）复现并运行测试：
 {\small
 \begin{verbatim}
 python -m pip install -r requirements.txt
@@ -143,11 +144,29 @@ python manage.py migrate
 python manage.py seed_demo
 python manage.py test -v 2
 python manage.py runserver
-# 报告编译（report/ 运行两遍 xelatex main.tex，或在根目录运行 Tectonic 后复制到 output/pdf/）：
-tectonic -X compile report\main.tex --outdir report\build
 \end{verbatim}
 }
-演示命令 \code{seed\_demo} 仅用于本地演示，幂等创建 3 个账号（超管 \code{admin/AdminPass2026!}、作者 \code{alice/AlicePass2026!}、\code{bob/BobPass2026!}）及 4 篇短文；Tectonic 编译后将 \code{report/build/main.pdf} 复制至 \code{output/pdf/project3-report.pdf}。实测完成四项核验：（1）全新临时 SQLite 上 \code{migrate} 顺序应用 \code{0001} 与 \code{0002}，连跑两次 \code{seed\_demo} 第二次输出 \code{0 newly created}；（2）已有本地库上 \code{makemigrations --check --dry-run} 与 \code{migrate --plan} 无待变更项且未改动 \code{db.sqlite3}；（3）\code{python manage.py test -v 2} 在内存库跑过 23 项测试（23/23 \code{OK}，18.41 s），含 3 项 19-1 旧稿迁移回归；（4）在临时库实测后台连建两篇短文、前台发帖编辑与 403 拦截。
+实验报告采用 \code{xeCJK}，需本机具备 \code{Noto Serif CJK SC} 或回退字体 Windows 宋体 \code{SimSun}；因干净检出不含 \code{report/build/}，编译前需先建目录。以下两种方式均从项目根目录 \code{Blog/} 独立复制执行：
+{\footnotesize
+\begin{verbatim}
+# 方式 1（XeLaTeX，运行两遍）
+Push-Location report
+xelatex -interaction=nonstopmode main.tex
+xelatex -interaction=nonstopmode main.tex
+Pop-Location
+New-Item -ItemType Directory -Force output\pdf | Out-Null
+Copy-Item report\main.pdf output\pdf\project3-report.pdf -Force
+
+# 方式 2（Tectonic，先在 report/ 下创建 build 目录）
+Push-Location report
+New-Item -ItemType Directory -Force build | Out-Null
+tectonic -X compile main.tex --outdir build
+Pop-Location
+New-Item -ItemType Directory -Force output\pdf | Out-Null
+Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
+\end{verbatim}
+}
+演示命令 \code{seed\_demo} 仅用于本地演示，幂等创建 3 个账号（超管 \code{admin/AdminPass2026!}、作者 \code{alice/AlicePass2026!}、\code{bob/BobPass2026!}）及 4 篇短文。实测完成四项核验：（1）全新临时 SQLite 上 \code{migrate} 顺序应用 \code{0001} 与 \code{0002}，连跑两次 \code{seed\_demo} 第二次输出 \code{0 newly created}；（2）已有本地库上 \code{makemigrations --check --dry-run} 与 \code{migrate --plan} 无待变更项且未改动 \code{db.sqlite3}；（3）\code{python manage.py test -v 2} 在内存库跑过 23 项测试（23/23 \code{OK}，18.41 s），含 3 项 19-1 旧稿迁移回归；（4）在临时库实测后台连建两篇短文、前台发帖编辑与 403 拦截。
 
 % ============================================================
 % 03 结果与证据
@@ -199,7 +218,7 @@ tectonic -X compile report\main.tex --outdir report\build
 \end{figure}
 
 \subsection{核心需求验收矩阵与 23 项自动化测试结果}
-表~\ref{tab:acceptance} 将 19-1、19-5 全部核心需求及旧稿迁移回归一一映射到实测响应码、数据库断言与自动化用例（\code{python manage.py test -v 2}：7 个测试类共 23/23 通过，耗时 18.41 s）。
+表~\ref{tab:acceptance} 将 19-1、19-5 核心需求及旧稿迁移回归映射到响应码、数据库断言与测试（23/23 通过，18.41 s）。
 
 \begin{table}[H]
 \centering
@@ -236,7 +255,7 @@ tectonic -X compile report\main.tex --outdir report\build
 \subsection{问题复现、迁移修复与排错记录}
 \begin{enumerate}
 \item 19-1 旧数据升级 \code{0002} 迁移失败与显式数据迁移修复：初版 \code{0002\_blogpost\_owner.py} 在 \code{AddField} 中写死了 \code{default=1}。空库测试时表内无旧行掩盖了该隐患，但在独立复核中用 \code{MigrationExecutor} 先迁至 \code{blogs 0001} 与 \code{auth 0012}、仅创建 \code{id=7} 超级用户并保留 19-1 旧博文后再迁 \code{0002}，直接触发外键 \code{IntegrityError}；若库中恰有 \code{id=1} 普通用户，还会把旧稿误归给该普通用户。随后将 \code{0002} 重构为三步显式迁移：（a）先以 \code{null=True} 添加 \code{owner}；（b）\code{RunPython} 仅在存在 \code{owner\_\_isnull=True} 旧稿时运行，按“最小 \code{id} 已激活超级用户 $\to$ 其余超级用户 $\to$ 最小 \code{id} 已激活管理员”确定性归属，若全库无管理员则创建不碰撞的禁用占位账号（\code{is\_active=False} 且通过 \code{make\_password(None)} 写入不可用口令），绝不无故启用可登录账号也不误归普通用户；（c）最后 \code{AlterField} 恢复非空约束。由于最终表结构与初版一致，该修复同时兼容空库、19-1 旧库及已完成 \code{0002} 的既有本地库，3 项 \code{LegacyMigrationTests} 回归全部通过。
-\item Django 5.2 POST 登出与本地验证排查：Django 5.0+ 的 \code{LogoutView} 已移除 GET 登出以防 CSRF，导航栏采用带 \code{csrf\_token} 的 POST 表单按钮并由 \code{AccountsAuthTests} 验证会话清除。此外，本地实测曾遇到 Windows 保留端口 8765 绑定受限、代理截获回环以及自动化脚本误点导航栏首个 \code{submit}（登出按钮）等问题，分别通过自动选端口、设置 \code{NO\_PROXY} 与限定 \code{section.form-card button[type="submit"]} 选择器定位解决。
+\item Django 5.2 POST 登出与本地验证排查：Django 5.0+ 的 \code{LogoutView} 已移除 GET 登出以防 CSRF，导航栏采用带 \code{csrf\_token} 的 POST 表单按钮并由 \code{AccountsAuthTests} 验证会话清除。本地实测曾遇 Windows 保留端口 8765 绑定受限、代理截获回环及脚本误点首个 \code{submit}（登出按钮），均通过自动选端口、设置 \code{NO\_PROXY} 与限定 \code{section.form-card button[type="submit"]} 选择器解决。
 \end{enumerate}
 
 \subsection{局限性与后续改进方向}
