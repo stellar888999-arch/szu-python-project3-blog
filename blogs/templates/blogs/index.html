@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}All Posts &middot; Blog{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Blog Posts</h1>
+    <p class="subtitle">Showing {{ post_count }} post{{ post_count|pluralize }} in {% if order == 'asc' %}oldest-first{% else %}newest-first{% endif %} chronological order.</p>
+  </div>
+  <div class="toolbar">
+    <div class="sort-group" aria-label="Sort posts">
+      <a class="sort-btn {% if order == 'desc' %}active{% endif %}" href="{% url 'blogs:index' %}?order=desc">Newest First</a>
+      <a class="sort-btn {% if order == 'asc' %}active{% endif %}" href="{% url 'blogs:index' %}?order=asc">Oldest First</a>
+    </div>
+    <a class="btn btn-primary" href="{% url 'blogs:new_post' %}">+ New Post</a>
+  </div>
+</section>
+
+{% if posts %}
+  <div class="post-list">
+    {% for post in posts %}
+      <article class="post-card">
+        <div class="post-meta">
+          <time datetime="{{ post.date_added|date:'c' }}">{{ post.date_added|date:"Y-m-d H:i" }}</time>
+          {% if post.date_updated|date:"Y-m-d H:i" != post.date_added|date:"Y-m-d H:i" %}
+            <span class="meta-sep">&middot;</span>
+            <span>Updated {{ post.date_updated|date:"Y-m-d H:i" }}</span>
+          {% endif %}
+        </div>
+        <h2 class="post-title">
+          <a href="{% url 'blogs:post_detail' post.id %}">{{ post.title }}</a>
+        </h2>
+        <div class="post-body">{{ post.text|linebreaks }}</div>
+        <div class="post-actions">
+          <a class="action-link" href="{% url 'blogs:post_detail' post.id %}">Read Post</a>
+          <a class="action-link" href="{% url 'blogs:edit_post' post.id %}">Edit Post</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h2>No posts yet</h2>
+    <p>Publish your first post using the form or Django Admin.</p>
+    <a class="btn btn-primary" href="{% url 'blogs:new_post' %}">Create First Post</a>
+  </div>
+{% endif %}
+{% endblock %}

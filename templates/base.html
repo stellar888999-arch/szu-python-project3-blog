@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Blog{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'blogs/style.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <div class="nav-left">
+        <a class="brand" href="{% url 'blogs:index' %}">Blog</a>
+        <a class="nav-link" href="{% url 'blogs:index' %}">All Posts</a>
+        <a class="nav-link" href="{% url 'blogs:new_post' %}">New Post</a>
+      </div>
+      <div class="nav-right">
+        <a class="nav-link nav-muted" href="/admin/">Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% if messages %}
+      <ul class="messages" role="status">
+        {% for message in messages %}
+          <li class="message message-{{ message.tags|default:'info' }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>SZU Python Course &middot; Mini-Project 3 (Django Blog 19-1 &amp; 19-5)</span>
+    </div>
+  </footer>
+</body>
+</html>

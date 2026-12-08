@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} &middot; Blog{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'blogs:index' %}">&larr; Back to all posts</a>
+</div>
+
+<article class="post-card post-card-detail">
+  <div class="post-meta">
+    <time datetime="{{ post.date_added|date:'c' }}">Published {{ post.date_added|date:"Y-m-d H:i" }}</time>
+    {% if post.date_updated|date:"Y-m-d H:i" != post.date_added|date:"Y-m-d H:i" %}
+      <span class="meta-sep">&middot;</span>
+      <span>Updated {{ post.date_updated|date:"Y-m-d H:i" }}</span>
+    {% endif %}
+  </div>
+  <h1 class="detail-title">{{ post.title }}</h1>
+  <div class="post-body">{{ post.text|linebreaks }}</div>
+  <div class="post-actions">
+    <a class="btn btn-secondary" href="{% url 'blogs:edit_post' post.id %}">Edit Post</a>
+  </div>
+</article>
+{% endblock %}
