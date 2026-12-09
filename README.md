@@ -4,42 +4,37 @@
 
 实验报告位于 [output/pdf/project3-report.pdf](output/pdf/project3-report.pdf)，LaTeX 源码见 [report/main.tex](report/main.tex)。
 
-## 环境与依赖
+## 下载后运行
 
-实测运行环境为 Windows 11 (x64)、Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite3 数据库，无外部数据库或第三方前端 CDN 依赖。依赖清单见 [requirements.txt](requirements.txt)（仅声明 `Django>=5.1,<6.0`）。
-
-`Blog/settings.py` 支持通过环境变量 `DJANGO_SECRET_KEY`、`DJANGO_DEBUG`、`DJANGO_ALLOWED_HOSTS`、`DJANGO_DB_PATH` 覆盖配置；未设置时使用仅限本地调试的占位默认值（不适用于公网生产环境），默认数据库为项目根目录下的 `db.sqlite3`。
-
-## 快速运行与完整复现
-
-在项目根目录 `Blog/` 下先安装依赖：
+在已安装 Python 3.11 或更新版本的电脑上，从 GitHub 下载 ZIP 后解压，在项目根目录运行以下命令。Django 及其依赖已随项目提供。
 
 ```powershell
-python -m pip install -r requirements.txt
+python run_local.py
 ```
 
-### 方式 A：本地演示一键初始化（含测试与启动）
+打开 [本地博客](http://127.0.0.1:8000/)。脚本在 `.venv/` 创建独立的 Python 环境，从 `vendor/wheels/` 安装依赖，再迁移 `.venv/demo.sqlite3` 并载入演示数据。退出服务请按 `Ctrl+C`。
 
-```powershell
-python manage.py migrate
-python manage.py seed_demo
-python manage.py test -v 2
-python manage.py runserver
-```
+## 环境与复现
 
-- `python manage.py migrate` 在本地按迁移记录（`blogs/migrations/0001_initial.py`、`0002_blogpost_owner.py`）创建表结构。仓库通过 `.gitignore` 排除本地 `db.sqlite3`；若需在不改动本地 `db.sqlite3` 的前提下单独验证，可先设置环境变量 `$env:DJANGO_DB_PATH="$env:TEMP\blog_verify.sqlite3"` 再执行迁移或造数。
-- `python manage.py seed_demo` 是幂等初始化命令，**仅用于本地演示**，会创建 3 个演示账号与 4 篇按时间递增的短博文（重复执行返回 `0 newly created`）：
+实测环境为 Windows 11（x64）、Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite。依赖清单见 [requirements.txt](requirements.txt)，页面样式随项目提供。
+
+`Blog/settings.py` 支持通过环境变量 `DJANGO_SECRET_KEY`、`DJANGO_DEBUG`、`DJANGO_ALLOWED_HOSTS`、`DJANGO_DB_PATH` 覆盖本地开发配置。
+
+- `migrate` 在本地按迁移记录（`blogs/migrations/0001_initial.py`、`0002_blogpost_owner.py`）创建表结构。仓库通过 `.gitignore` 排除本地 `db.sqlite3`；若需在不改动本地 `db.sqlite3` 的前提下单独验证，可先设置环境变量 `$env:DJANGO_DB_PATH="$env:TEMP\blog_verify.sqlite3"` 再执行迁移或造数。
+- `seed_demo` 是幂等初始化命令，**仅用于本地演示**，会创建 3 个演示账号与 4 篇按时间递增的短博文（重复执行返回 `0 newly created`）：
   - 超级用户：`admin` / `AdminPass2026!`（用于本地登录 `/admin/`）
   - 普通作者：`alice` / `AlicePass2026!`、`bob` / `BobPass2026!`
-- `python manage.py test -v 2` 在独立内存测试库上运行全部 **23 项自动化测试**（涵盖模型、公开浏览与排序、注册/登录/POST 登出、表单去空白校验、XSS 转义、伪造 `owner` 防护、跨用户 GET/POST 403 拦截、后台创建两篇短文与 `active staff` 门禁，以及 3 项 19-1 旧数据迁移回归测试）。
+- `python run_local.py test -v 2` 在独立内存测试库上运行全部 **23 项自动化测试**（涵盖模型、公开浏览与排序、注册/登录/POST 登出、表单去空白校验、XSS 转义、伪造 `owner` 防护、跨用户 GET/POST 403 拦截、后台创建两篇短文与 `active staff` 门禁，以及 3 项 19-1 旧数据迁移回归测试）。
 
-### 方式 B：按题面 19-1 / 19-5 手动建立管理员与博文
+### 按题面 19-1 / 19-5 手动建立管理员与博文
 
 ```powershell
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
+python run_local.py migrate
+python run_local.py createsuperuser
+python run_local.py runserver
 ```
+
+手动流程使用项目根目录的 `db.sqlite3`，与自动演示库分开。
 
 1. 访问 `http://127.0.0.1:8000/admin/`，用刚创建的超级用户登录并在 `Blogs -> Blog posts -> Add blog post` 手动创建至少两篇短博文。
 2. 访问 `http://127.0.0.1:8000/` 匿名确认全部文章公开按时间顺序展示（支持 `Newest First` / `Oldest First` 切换）。
@@ -75,6 +70,7 @@ Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
 
 | 文件 / 目录 | 说明 |
 | --- | --- |
+| `run_local.py`, `vendor/wheels/` | 离线启动脚本与 Django 5.2.20、asgiref 3.13.0、sqlparse 0.6.1、tzdata 2026.6 的原始安装包，许可证随包提供 |
 | `manage.py` | Django 命令行入口 |
 | `Blog/settings.py`, `Blog/urls.py` | 项目配置（支持环境变量覆盖密钥/调试/主机/数据库路径、时区 `Asia/Shanghai`、认证跳转）与根路由 |
 | `blogs/models.py` | `BlogPost` 模型（`title`, `text`, `date_added`, `date_updated`, `owner`） |
