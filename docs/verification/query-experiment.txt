@@ -1,0 +1,14 @@
+Creating test database for alias 'default'...
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.107s
+
+OK
+Destroying test database for alias 'default'...
+
+Found 1 test(s).
+System check identified no issues (0 silenced).
+posts=2 lazy=3 joined=1 bytes=2846 identical=True
+posts=20 lazy=21 joined=1 bytes=15221 identical=True
+posts=100 lazy=101 joined=1 bytes=70322 identical=True

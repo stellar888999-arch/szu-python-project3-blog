@@ -37,6 +37,7 @@ python run_local.py createsuperuser
 python run_local.py check
 python run_local.py makemigrations --check --dry-run
 python run_local.py test -v 2
+python run_local.py test blogs.edit_experiment blogs.query_experiment
 python run_local.py runserver 127.0.0.1:8000
 ```
 
@@ -75,6 +76,8 @@ python run_local.py runserver 127.0.0.1:8000
 
 ## 验证与报告
 
+正文第 2 至 3 页展示 19-1 的后台建稿、排序和表单操作，第 3 至 4 页展示 19-5 的作者核验与匿名回读，第 5 页分析权限判定、演示数据和 SQL 查询。另有两项[独立对照实验](docs/verification/experiments.txt)，运行 `python run_local.py test blogs.edit_experiment blogs.query_experiment`。前者记录四次编辑请求的作者检查、表单构造和数据库更新次数，后者对比两种读取作者的方式，并校验页面内容一致。
+
 实测 Windows 11 x64、Python 3.12.10、Django 5.2.20、SQLite 3.49.1。检查没有发现系统问题或未生成的迁移。33 项测试全部通过。浏览器在新库完成两次后台建稿、注册、发布、编辑、匿名查看和非作者 GET/POST 拒绝，并以 375 像素宽度检查四个页面。
 
 已有 Playwright 和 Chromium 的机器可选运行以下命令。脚本使用临时 SQLite 文件、随机端口和独立浏览器会话，会更新 `docs/screenshots/` 和 `docs/verification/browser.json`。若使用已有 Chromium，可先设置环境变量 `BLOG_CHROMIUM` 为浏览器可执行文件路径。本次使用 Playwright 1.65.3 与 Chromium 148.0.7778.96。
@@ -91,7 +94,7 @@ python scripts/browser_review.py
 | --- | --- |
 | ![保存成功](docs/screenshots/07_frontend_create_edit_saved.png) | ![权限拒绝](docs/screenshots/04_forbidden_403.png) |
 
-报告使用深圳大学 Python 课程 2026 版 LaTeX 模板，正文 4 页，封面和批阅页各 1 页。使用 Noto Serif CJK SC 或 Windows 宋体。可在根目录用以下命令重新编译，也可进入 report 目录用 XeLaTeX 编译两遍。保留 `docs/screenshots/` 相对路径。
+报告使用深圳大学 Python 课程 2026 版 LaTeX 模板，正文 5 页，封面和批阅页各 1 页。使用 Noto Serif CJK SC 或 Windows 宋体。可在根目录用以下命令重新编译，也可进入 report 目录用 XeLaTeX 编译两遍。保留 `docs/screenshots/` 相对路径。
 
 ```powershell
 Push-Location report

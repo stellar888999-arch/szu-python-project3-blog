@@ -4,7 +4,7 @@
 % Produced by: Chao Fan and Kewei Ou, AI School of SZU
 % ============================================================
 
-\documentclass[a4paper,11pt]{article}
+\documentclass[a4paper,10pt]{article}
 
 % ----------------------------
 % 中文与字体支持
@@ -17,7 +17,7 @@
 % 页面设置与常用宏包
 % ----------------------------
 \usepackage{geometry}    % 页面边距控制
-\geometry{left=1in, right=1in, top=1in, bottom=1in}
+\geometry{left=.78in,right=.78in,top=.74in,bottom=.74in}
 
 \usepackage{longtable}   % 支持长表格
 \usepackage{graphicx}    % 插入图片
@@ -41,6 +41,8 @@
 % ============================================================
 
 \usepackage{booktabs,caption}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pageanchor=false}
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}
 \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmonofont{Noto Serif CJK SC}}{\setCJKmonofont{SimSun}}
 \graphicspath{{../docs/screenshots/}}
@@ -48,13 +50,14 @@
 \renewcommand{\tablename}{表}
 \captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{.28em}
+\setlength{\parskip}{.16em}
 \setlength{\headheight}{15pt}
 \setlength{\intextsep}{7pt}
 \renewcommand{\arraystretch}{1.24}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\field}[2]{\makebox[3.2cm][l]{\textbf{#1}}\underline{\makebox[8cm][c]{#2}}\\[.55cm]}
 \setlength{\emergencystretch}{2em}
+\linespread{1.04}
 \begin{document}
 
 % ============================================================
@@ -79,48 +82,63 @@
 \end{titlepage}
 \pagestyle{fancy}
 \fancyhead[L]{\small 深圳大学实验报告}
-\fancyhead[R]{\small Python 程序设计\quad 小项目三}
+\fancyhead[R]{\small Python 程序设计 · 小项目 3}
 \fancyfoot[C]{\thepage}
 \setcounter{page}{1}
 \section{任务与方法}
-\subsection{公开阅读与作者权限}
-练习 19-1 的目标是让管理员在 Django 后台发布短文，让读者按时间浏览，登录后能用表单发帖和修改文章。练习 19-5 增加了一个约束：同一篇文章，任何人都能阅读，只有作者能在前台修改。为验证这一点，实验让不同用户对同一条记录发起请求，再比较响应和数据库中的记录。
+\noindent 代码仓库\quad{\small\url{https://github.com/stellar888999-arch/szu-python-project3-blog}}
 
-\subsection{文章模型与时间顺序}
-项目 \code{Blog} 中的 \code{blogs} 应用用 \code{BlogPost} 保存文章。标题和正文由用户输入，时间和作者由服务端填写。用户与文章是一对多关系，一个账号可以发布多篇文章，每篇文章必须有一位作者。
+\subsection{任务目标、实验数据与输入输出}
+本实验用 Django 实现一个公开阅读、按作者授权编辑的博客。练习 19-1 从管理员录入两篇短文开始，要求首页按时间展示全部博文，读者能通过表单发布和修改文章。练习 19-5 给每篇文章补上作者，要求在处理编辑表单前确认当前用户有权修改。两题共用同一套数据，因而可以沿着一篇文章从创建到修改的过程检查两个问题：编辑是否更新了原记录，切换账号后能否读到但不能改动这条记录。
+
+浏览器实验从空库开始，使用三个账号和一个匿名窗口。管理员 \code{editor} 在后台创建前两篇，\code{alice} 在前台创建第 3 篇，\code{bob} 只参与权限对照。表 1 中的编号按写入顺序产生。第 3 篇修改前后沿用同一编号，便于把编辑表单、公开详情和数据库记录一一对应。
 
 \begin{table}[H]\centering\small
-\caption{一篇文章从发布到修改的字段变化}
-\begin{tabular}{@{}lll@{}}
+\caption{浏览器实验的文章来源、输入与观察位置}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
 \toprule
-字段 & 新建时的取值 & 编辑时的处理\\\midrule
-\code{title}、\code{text} & 去首尾空白，标题最多 200 字符 & 校验通过才保存\\
-\code{date\_added} & 第一次写入的时间 & 保留原值\\
-\code{date\_updated} & 本次保存的时间 & 随保存更新\\
-\code{owner} & 指向登录用户的非空外键 & 前台表单不接受此字段\\
+编号 & 入口与作者 & 标题 & 核对内容\\\midrule
+1 & Admin / editor & Morning at the library & 首页第一篇，正文含 eight\\
+2 & Admin / editor & Afternoon by the lake & 首页第二篇，正文含 egrets\\
+3 & 新建 / alice & Evening on campus & 编辑表单预填原文\\
+3 & 编辑 / alice & Evening at the east gate & 新正文含 after the rain\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
-首页按 \code{date\_added} 从早到晚列出全部文章。修改旧文只更新修改时间，文章仍在原来的位置。两篇文章的发布时间完全相同时，按主键从小到大排列。读者选择 \code{Newest First} 后，两项排序一起反转。
+\subsection{项目结构与本人贡献}
+Django 提供账号模型、会话、后台和表单验证机制。项目在此基础上定义文章模型、公开页面和写入权限。表 2 列出各模块的实现位置，以及可以核对行为的输出。
 
-\subsection{新建与编辑流程}
-\code{accounts} 负责注册、登录与退出。新建和编辑各有独立页面，共用只接收标题和正文的 \code{BlogPostForm}。创建时先用 \code{save(commit=False)} 得到未写入数据库的实例，填入 \code{request.user} 后再保存。即使请求额外携带另一位用户的编号，作者仍是当前用户。
+\begin{table}[H]\centering\small
+\caption{项目文件、实现职责与验证依据}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+文件或目录 & 实现职责 & 核对依据\\\midrule
+\code{blogs/models.py}、\code{migrations/}（应用内） & 文章字段与旧稿作者回填 & 3 组迁移测试\\
+\code{blogs/admin.py}、\code{accounts/} & 后台建稿、注册与登录 & 后台日志和登录会话\\
+\code{blogs/forms.py}、\code{blogs/views.py} & 字段限制、发布时间排序、鉴权 & 图 1 至图 4\\
+\code{scripts/browser\_review.py} & 独立会话操作和数据库回查 & \code{docs/verification/browser.json}\\
+\code{blogs/edit\_experiment.py} & 记录编辑请求经过的各个阶段 & 表 4 的调用次数\\
+\code{blogs/query\_experiment.py} & 比较两种作者读取方式 & 表 6 的 SQL 次数\\
+\bottomrule
+\end{tabular*}
+\end{table}
 
-编辑时，\code{login\_required} 先处理匿名请求。视图按文章编号查找记录，找不到就返回 404。找到后先比较 \code{owner\_id} 与当前用户编号，二者不等立即返回 403。只有作者能进入后续分支：GET 用原文预填，POST 将输入绑定到同一实例。保存成功后重定向到首页，刷新页面不会重复提交。
+我按两道练习确定了验证顺序。先用同一编号追踪文章修改前后的变化，再固定文章和输入，切换请求者身份。我将权限验证拆成两项，分别核对“表单是否已经构造”和“数据库是否执行更新”。
 
-\subsection{本人贡献}
-我依据题面确定了演示范围，按评分表组织复核。报告将后台建稿、匿名阅读、作者修改和非作者尝试修改串成一次实验，分别用页面截图、请求状态和数据库记录说明结果。
+\subsection{发布、排序与编辑流程}
+\code{Blog} 项目的 \code{blogs} 应用用 \code{BlogPost} 保存文章。首页按 \code{date\_added} 升序排列，时间完全相同时用主键确定先后。编辑时保留发布时间，另用 \code{date\_updated} 记录修改时间，因此旧稿在首页的位置不变。
+
+新建与编辑均要求登录。两页共用 \code{BlogPostForm}，仅接收标题（\code{title}，最多 200 字符）和正文（\code{text}）。两项去除首尾空白后均不能为空。新建时先取出未保存的实例，将登录用户写入非空外键 \code{owner} 后保存。编辑时按主键取回原文，在构造表单前比较 \code{owner\_id} 和当前用户编号。匹配后用 \code{instance=post} 绑定原记录，GET 预填原文，POST 校验并更新。
 
 \clearpage
 \section{可复现性}
-\subsection{环境与数据}
-实测环境为 Windows 11 x64、Python 3.12.10、Django 5.2.20、SQLite 3.49.1，时区 \code{Asia/Shanghai}。
+\subsection{运行环境、数据文件与固定参数}
+实测环境为 Windows 11 x64、Python 3.12.10、Django 5.2.20 和 SQLite 3.49.1，时区为 \code{Asia/Shanghai}。在仓库根目录执行 \code{python run\_local.py} 可查看演示库。启动器优先复用可用的 Django 环境，离线依赖在 \code{vendor/wheels/}。演示库有 3 个账号和 4 篇样文，图 1 至图 4 则来自单独创建的空库。
 
-在项目根目录运行 \code{python run\_local.py}，访问 \code{http://127.0.0.1:8000/}。启动器优先使用可用的本地环境，也能从 \code{vendor/wheels/} 离线建立虚拟环境。演示库初始化后有 3 个账号和 4 篇文章，账号见 README。
-
-\subsection{空库复现实验}
-以下 PowerShell 命令使用临时文件，与演示库分开。按提示创建超级用户 \code{editor}，密码自行设置。测试命令另用内存库。
+\subsection{运行命令与验收结果}
+先停止演示服务，再在项目根目录的 PowerShell 中执行以下命令。创建超级用户时填写 \code{editor}，密码自行设置。两条测试命令使用各自的内存库，不会向手动实验库写入测试记录。
+{\small
 \begin{verbatim}
 $env:DJANGO_DB_PATH = [IO.Path]::GetTempFileName()
 python run_local.py migrate
@@ -128,71 +146,131 @@ python run_local.py createsuperuser
 python run_local.py check
 python run_local.py makemigrations --check --dry-run
 python run_local.py test -v 2
+python run_local.py test blogs.edit_experiment blogs.query_experiment
 python run_local.py runserver 127.0.0.1:8000
 \end{verbatim}
-用 \code{editor} 登录 \code{/admin/}，从 Blog posts 进入 Add，按图中编号依次保存两篇文章。在独立浏览器窗口打开首页，再注册 \code{alice} 写第三篇文章。另开一个独立会话注册 \code{bob}，用于检验编辑权限。
+}
+系统检查输出 \code{System check identified no issues}，迁移检查输出 \code{No changes detected}。常规测试 33 项通过，另两项对照实验均通过。结果文件位于 \code{docs/verification/}。浏览器实测使用 Playwright 1.65.3 和 Chromium 148.0.7778.96，手动复现可按下文顺序操作。
 
 \section{结果与证据}
-\subsection{后台建稿与公开首页}
-两次保存各产生一条后台新增日志。图 1 中后台把新稿排在上面，匿名首页按发布顺序先显示图书馆、再显示湖边。首页响应为 200，两篇文章均显示正文，页面没有编辑链接。
+\subsection{19-1\quad 后台发布与时间顺序}
+登录 \code{http://127.0.0.1:8000/admin/}，在 Blog posts 中点击 Add，依次录入表 1 的前两篇。管理员连续保存两次，后台列表从一条增加到两条，管理日志也记录了两次新增。在匿名窗口访问首页，HTTP 状态为 200。后台第一行是编号 2 的湖边短文，首页第一篇却是编号 1 的图书馆短文。两处采用了不同的排序方向。
+
 \begin{figure}[H]\centering
-\includegraphics[width=.95\linewidth]{admin_result.png}\\[4pt]
+\includegraphics[width=\linewidth]{admin_result.png}\\[4pt]
 \includegraphics[width=.78\linewidth]{public_list.png}
-\caption{同两篇短文在后台列表（上）与匿名首页（下）的顺序}
+\caption{后台列表（上）按新到旧排列，匿名首页（下）按发布时间升序展示两篇全文}
 \end{figure}
 
+两篇短文在页面上显示为同一秒。仅凭截图无法判断数据库中的微秒是否相等。排序测试进一步将两条记录的完整时间戳设为相同，验证默认顺序为小主键在前，选择 Newest First 后顺序反转。
+
 \clearpage
-\subsection{发帖与原文修改}
-\code{alice} 注册后在 \code{/new\_post/} 输入标题 \emph{Evening on campus} 和一行正文。发布后点击 Edit Post，表单中出现刚才保存的内容。随后把标题改成 \emph{Evening at the east gate}，并在正文补上 \emph{after the rain}。两次提交都返回 302，浏览器随后打开首页。
+\subsection{19-1\quad 新建表单与编辑表单}
+通过 \code{/accounts/register/} 注册 \code{alice}，自动登录后在 \code{/new\_post/}输入标题 \emph{Evening on campus} 和正文 \emph{The east gate was quiet.}，提交后首页出现第三篇文章。再打开编辑页，标题与正文已经填好，页面同时显示作者和发布时间。
 
 \begin{figure}[H]\centering
 \includegraphics[width=.485\linewidth]{new_post.png}\hfill
-\includegraphics[width=.485\linewidth]{03_edit_own_post.png}\\[5pt]
-\includegraphics[width=.9\linewidth]{edited_card.png}
-\caption{新建时的输入（左）、编辑时预填的原文（右）及保存后的文章（下）}
+\includegraphics[width=.485\linewidth]{03_edit_own_post.png}
+\caption{左为发布前的输入，右为从数据库读回的编辑表单}
 \end{figure}
-匿名窗口访问 \code{/posts/3/} 返回 200，并显示新标题和补充后的正文。通过独立会话重新读取，可以确认改动已保存，其他读者也能看见。
 
-\subsection{非作者的两次请求}
-\code{bob} 直接打开 \code{/edit\_post/3/} 收到 403。随后用他的登录会话和有效的 CSRF 令牌发送 POST，把标题和正文都填为 \code{Changed}。服务端再次返回 403，响应指出只有 \code{alice} 可以编辑。回查 SQLite，第 3 篇的标题仍为 \emph{Evening at the east gate}，正文仍以 \emph{after the rain} 结尾，作者仍为 \code{alice}。
+\subsection{19-5\quad 作者修改与匿名回读}
+\code{alice} 把地点从校园改为东门，在正文补上 \emph{after the rain}。两次 POST 均返回 302 并跳转首页。单看这个响应，无法区分新建和更新。图 2 的编辑页来自 \code{/edit\_post/3/}，图 3 下方则是匿名访问 \code{/posts/3/} 的结果。原编号下能读到新标题和新正文，说明修改已写回原记录。
+
 \begin{figure}[H]\centering
-\includegraphics[width=.72\linewidth]{forbidden_card.png}
-\caption{非作者访问编辑页时的响应与只读入口}
+\includegraphics[width=.86\linewidth]{edited_card.png}\\[3pt]
+\includegraphics[width=.86\linewidth]{public_detail.png}
+\caption{作者保存后的首页卡片（上）与匿名读者看到的详情（下）}
 \end{figure}
+
+对照图 3 上下两处，作者和访客读到的标题、正文、发布时间与修改时间一致。差异出现在文章底部：作者可以进入 Edit Post，访客只能阅读。下一步绕过页面上的操作入口，直接请求编辑地址，检验服务端是否也执行了同样的限制。
 
 \clearpage
-\subsection{自动化测试与边界结果}
-Django 系统检查未报告问题，迁移检查未发现模型差异。内存测试库运行 33 项测试，全部通过。测试输出和浏览器请求记录保存在 \code{docs/verification/}，界面截图保存在 \code{docs/screenshots/}。
+\subsection{19-5\quad 同一篇文章的权限对照}
+用独立会话注册 \code{bob}，针对编号为 3 的文章，先请求编辑页，再向同一地址提交修改。表 3 将浏览器中的响应与 Django 测试客户端记录的匿名跳转、作者预填结果放在一起。匿名请求和作者提交都可能返回 302，前者跳往登录页，后者跳回首页。
 
 \begin{table}[H]\centering\small
-\caption{按测试类归组的运行结果}
+\caption{前台请求结果。302 后的去向由响应中的跳转地址判定}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+身份 & 操作 & HTTP & 结果\\\midrule
+匿名访客 & GET 文章详情 & 200 & 读到修改后的正文\\
+匿名访客 & GET 新建或编辑页 & 302 & 跳转登录，保留原地址\\
+作者 alice & GET 编辑页 & 200 & 表单预填原文\\
+作者 alice & POST 合法修改 & 302 & 跳回首页，原文章已更新\\
+非作者 bob & GET 编辑页 & 403 & 无标题输入框，提供只读入口\\
+非作者 bob & POST 修改 & 403 & 标题、正文和作者均保持原值\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=.63\linewidth]{forbidden_card.png}
+\caption{Bob 已登录，仍不能编辑 Alice 的文章}
+\end{figure}
+
+提交修改时，\code{bob} 携带有效的 CSRF 令牌，把标题与正文都提交为 \code{Changed}。响应明确指出只有 \code{alice} 可编辑。随后直接读取 SQLite 第 3 条记录，标题仍为 \emph{Evening at the east gate}，正文保留了 \emph{after the rain}，作者仍是 \code{alice}。
+
+\subsection{19-5\quad 同一编辑请求的分阶段对照}
+两次请求即使都收到 403，也可能在不同位置被拒绝。为区分这两种情况，在内存库建立一篇属于 Alice 的文章，开启 CSRF 校验，固定正文为 \code{Revised}，标题由重复的“文”组成。每次只统计 POST 期间的作者检查、表单构造和文章表更新次数。记录调用时仍执行原函数。
+
+\begin{table}[H]\centering\small
+\caption{同一条记录的四次编辑请求，后三列为实测次数}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcrrrrr@{}}
+\toprule
+请求者 & CSRF 令牌 & 标题长度 & HTTP & 作者检查 & 构造表单 & 更新文章\\\midrule
+Bob & 缺失 & 200 & 403 & 0 & 0 & 0\\
+Bob & 有效 & 200 & 403 & 1 & 0 & 0\\
+Alice & 有效 & 201 & 200 & 1 & 1 & 0\\
+Alice & 有效 & 200 & 302 & 1 & 1 & 1\\\bottomrule
+\end{tabular*}
+\end{table}
+每次提交后重新读取记录。前三次的标题和正文保持原值，最后一次写入成功。四次请求均未改变作者与发布时间。第 2 行和第 4 行的令牌均有效、输入内容相同，只有请求者身份不同，因而可以直接比较相同输入在非作者与作者会话中的处理结果。
+
+\clearpage
+\subsection{测试覆盖与关键输出}
+表 5 汇总常规测试，33 项全部通过。原始输出和浏览器记录在 \code{docs/verification/}，表 4 与表 6 的两项独立实验记录在该目录的 \code{experiments.txt}。
+
+\begin{table}[H]\centering\small
+\caption{自动化测试的关键判据}
 \begin{tabular}{@{}lcl@{}}
 \toprule
-检查对象 & 通过数 & 代表性断言\\\midrule
-账号与文章模型 & 6/6 & 注册后建立会话，退出后清除会话\\
-公开页面 & 4/4 & 两种排序、缺失文章 404、HTML 转义\\
-创建与修改 & 4/4 & 匿名跳转登录，空白输入不入库\\
-作者权限 & 4/4 & 非作者不能保存，原文保持不变\\
-后台管理 & 2/2 & 连建两篇，普通用户不能进入管理页\\
-旧数据迁移 & 3/3 & 管理员编号不为 1、无管理员、空表\\
-边界与演示库 & 10/10 & 同时发布、表单调用顺序、重复启动等\\
+测试对象 & 通过数 & 关键判据\\\midrule
+账号与文章模型 & 6/6 & 注册后建立会话，退出后会话清除\\
+公开页面与后台 & 6/6 & 排序、转义、缺失记录 404、后台新增两篇\\
+写入与作者权限 & 8/8 & 忽略伪造作者，拒绝非作者修改\\
+旧稿迁移 & 3/3 & 管理员编号不为 1、无管理员、空表\\
+边界与演示库 & 10/10 & 200 字标题可发布，201 字修改失败且原文保留\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{分析与反思}
-\subsection{权限判定的时机}
-只检查 403 有一个盲点。请求若缺少 CSRF 令牌，中间件就能拒绝它，作者判断可能根本没执行。浏览器测试带上了有效令牌，另一个测试用调用记录器替代视图中的表单类。非作者执行 GET 和 POST 后，表单构造次数为零。结合回查原文的结果，能同时验证拒绝发生在表单处理前，且数据库没有被改写。
+\subsection{拒绝修改的时机}
+表 4 第一行的 403 来自 CSRF 中间件，作者检查一次也没有执行。如果只做这次测试，即使删掉作者判断，结果仍会通过。补上令牌后，第二行执行了一次作者检查，表单构造次数仍为零。这一行才验证了 19-5 要求的先后顺序。另一个容易误读的结果是第三行的 200。此时页面正常返回，但表单带有标题超长错误，数据库没有更新。将标题缩短一个字符后，才出现第四行的一次更新。
 
-\subsection{演示数据的重复写入}
-初版用作者和标题查找样文。连续启动两次，文章数都为 4，看起来没有问题。把第一篇改名为 \code{Revised} 再启动，旧标题查不到，脚本就把原稿又插入一次，文章数变成 5。标题允许编辑，用它判断是否初始化过并不可靠。改成仅在用户表和文章表都为空时一次写入后，同样操作仍有 4 篇，改过的标题也保留下来。
+\subsection{改名后重复出现的样文}
+初版按作者和标题查找样文。连续启动两次都只有 4 篇，但将第一篇的标题改成 \code{Revised} 再启动，文章变成了 5 篇。旧标题消失后，脚本把已改名的文章当成缺失数据，重新插入了旧稿。修订后只在用户表和文章表都为空时初始化。同样操作后仍有 4 篇，改名保留。代价是删除某篇样文后，重启也不会自动补回。
 
-\subsection{排序、查询与规模}
-图 1 的两篇文章显示为同一秒，数据库仍可能保存不同的微秒值。测试把两条记录的完整时间戳设为相同，再验证正反两种顺序。首页用 \code{select\_related} 同时读取作者，计数直接复用文章列表。在两篇文章的匿名首页，实测只执行一条 SQL。
+\subsection{作者查询的成本与分页}
+同一作者发布多篇文章时，逐篇读取外键也可能重复查找这位作者。对照实验固定模板和每篇 100 字符的正文，仅改变读取作者的方式，比较逐篇访问外键和 \code{select\_related} 联表查询。每组两次响应的 HTML 逐字节相同，查询次数如下。
 
-单条查询仍会取回全部正文。文章增加后，页面大小和内存占用会一同增长。下一步可以按发布时间与主键分页，并增加跨页同一时刻发帖的用例，检查翻页时有无漏文或重复。
+\begin{table}[H]\centering\small
+\caption{匿名首页实测，查询次数按单次请求统计}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+文章数 & 逐篇读取作者 & 联表读取作者 & 响应正文（字节）\\\midrule
+2 & 3 & 1 & 2,846\\
+20 & 21 & 1 & 15,221\\
+100 & 101 & 1 & 70,322\\\bottomrule
+\end{tabular}
+\end{table}
+逐篇读取时，第一次查询取出全部文章，模板每访问一个尚未缓存的作者就再查询一次。即使文章来自同一个用户，不同文章实例也各自读取外键。联表后，作者字段随文章一次取回。100 篇时少了 100 次查询，但这不能直接换算成页面提速倍数。响应正文从 2 篇时的 2,846 字节增至 70,322 字节，联表没有减小传输量。
+\subsection{局限性与改进方向}
+本次正文长度固定，查询次数不能反映长文的渲染开销。后续可固定 100 篇文章，将正文从 100 字符增加到 2,000 字符，对比整页与每页 20 篇的响应大小和耗时。分页时沿用发布时间与主键的组合排序，专门让第 20、21 篇具有相同时间戳，检查翻页后是否重复或遗漏。
 
 \clearpage
+\newgeometry{margin=1in}
 \thispagestyle{empty}
 % 绘制正文外框（包含批阅区域）
 \begin{tikzpicture}[remember picture, overlay]
