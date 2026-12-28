@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_http_methods, require_safe
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import BlogPostForm
@@ -11,24 +12,21 @@ def _is_post_owner(post, user):
     return user.is_authenticated and post.owner_id == user.id
 
 
+@require_safe
 def index(request):
     """Public home page showing all posts in chronological order."""
-    order = request.GET.get('order', 'desc')
-    queryset = BlogPost.objects.select_related('owner')
-    if order == 'asc':
-        posts = queryset.order_by('date_added', 'id')
-    else:
-        order = 'desc'
-        posts = queryset.order_by('-date_added', '-id')
+    # Chronological by default, with a deterministic tie-break for equal timestamps.
+    order = 'desc' if request.GET.get('order') == 'desc' else 'asc'
+    posts = BlogPost.objects.select_related('owner').order_by('date_added', 'id')
+    if order == 'desc':
+        posts = posts.reverse()
 
-    context = {
-        'posts': posts,
-        'order': order,
-        'post_count': posts.count(),
-    }
+    # The template displays every row, so reuse this queryset's cache for the count.
+    context = {'posts': posts, 'order': order, 'post_count': len(posts)}
     return render(request, 'blogs/index.html', context)
 
 
+@require_safe
 def post_detail(request, post_id):
     """Public detail view for reading a single blog post."""
     post = get_object_or_404(BlogPost.objects.select_related('owner'), id=post_id)
@@ -36,6 +34,7 @@ def post_detail(request, post_id):
 
 
 @login_required
+@require_http_methods(["GET", "HEAD", "POST"])
 def new_post(request):
     """Allow registered users to create a new blog post bound to their account."""
     if request.method != 'POST':
@@ -53,6 +52,7 @@ def new_post(request):
 
 
 @login_required
+@require_http_methods(["GET", "HEAD", "POST"])
 def edit_post(request, post_id):
     """Allow a registered user to edit only their own existing blog post."""
     post = get_object_or_404(BlogPost.objects.select_related('owner'), id=post_id)

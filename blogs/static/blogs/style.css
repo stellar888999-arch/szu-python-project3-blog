@@ -435,3 +435,18 @@ body {
   padding: 14px 0;
   text-align: center;
 }
+
+/* Keep long usernames, unbroken titles and button groups inside narrow screens. */
+.nav-bar, .form-actions, .post-actions { flex-wrap: wrap; }
+.nav-left, .nav-right, .post-card, .error-card, .form-card, .user-pill {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.form-group textarea { resize: vertical; }
+@media (max-width: 560px) {
+  .container { padding-left: 14px; padding-right: 14px; }
+  .nav-bar { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .nav-left, .nav-right { gap: 10px; }
+  .post-card, .form-card, .empty-state, .error-card { padding: 16px; }
+  .main-content { padding-top: 18px; }
+}

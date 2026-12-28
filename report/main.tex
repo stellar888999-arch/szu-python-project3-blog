@@ -1,33 +1,64 @@
-% Adapted from SZU Experiment Report Template (Chao Fan, Kewei Ou; course 2026 edition).
-\documentclass[a4paper,10.5pt]{article}
-\usepackage{fontspec,xeCJK}
-\IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont{SimSun}[AutoFakeBold=2]}
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+% This template can be modified according to the specific requirements of your experiment or project.
+% Produced by: Chao Fan and Kewei Ou, AI School of SZU
+% ============================================================
+
+\documentclass[a4paper,11pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}    % 字体支持
+\usepackage{xeCJK}       % 中文字体支持
+\IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont{SimSun}[AutoFakeBold=2]} % 设置中文字体（Overleaf自带Noto字体）
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}    % 页面边距控制
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}   % 支持长表格
+\usepackage{graphicx}    % 插入图片
+\usepackage{fancyhdr}    % 页眉页脚控制
+\usepackage{tikz}        % 绘制框线等图形
+\usetikzlibrary{calc}    % 坐标计算
+\usepackage{verbatim}    % 显示代码块
+\usepackage{float}       % 控制图片浮动位置（[H]参数）
+
+% ----------------------------
+% 页眉页脚设置
+% ----------------------------
+% \pagestyle{fancy}
+\fancyhf{} % 清空默认页眉页脚
+% \fancyhead[L]{深圳大学实验报告} % 左侧页眉文字
+\fancyhead[C]{} % 中间空
+\fancyhead[R]{} % 右侧空
+
+% ============================================================
+%                      文档开始
+% ============================================================
+
+\usepackage{booktabs,caption}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}
 \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmonofont{Noto Serif CJK SC}}{\setCJKmonofont{SimSun}}
-\usepackage[left=0.75in,right=0.75in,top=0.68in,bottom=0.68in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,caption,tikz,fancyhdr,array,float,enumitem}
-\usetikzlibrary{calc}
+\graphicspath{{../docs/screenshots/}}
 \renewcommand{\figurename}{图}
 \renewcommand{\tablename}{表}
-\captionsetup{font=small,labelfont=bf,skip=3pt}
-\setlist{itemsep=1pt,parsep=0pt,topsep=2pt,leftmargin=1.7em}
-\setlength{\headheight}{15pt}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{0.13em}
-\setlength{\intextsep}{5pt plus 2pt minus 2pt}
-\linespread{1.02}
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small 深圳大学实验报告}
-\fancyhead[R]{\small Python 程序设计 · 小项目 3}
-\fancyfoot[C]{\thepage}
+\setlength{\parskip}{.28em}
+\setlength{\headheight}{15pt}
+\setlength{\intextsep}{7pt}
+\renewcommand{\arraystretch}{1.24}
 \newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\field}[2]{\makebox[3.2cm][l]{\textbf{#1}}\underline{\makebox[8cm][c]{\large #2}}\\[.55cm]}
-\sloppy
-
+\newcommand{\field}[2]{\makebox[3.2cm][l]{\textbf{#1}}\underline{\makebox[8cm][c]{#2}}\\[.55cm]}
+\setlength{\emergencystretch}{2em}
 \begin{document}
 
 % ============================================================
-% 封面页（深圳大学实验报告标准模板）
+% 封面页
 % ============================================================
 \begin{titlepage}
 \centering
@@ -35,226 +66,189 @@
 {\Huge\bfseries 深\ 圳\ 大\ 学\ 实\ 验\ 报\ 告}\\[1.5cm]
 {\Large
 \field{课程名称}{Python 程序设计}
-\field{项目名称}{小项目 3：Django 受保护博客系统}
+\field{项目名称}{小项目三\quad Django 博客开发}
 \field{学\quad\quad 院}{人工智能学院}
 \field{专\quad\quad 业}{人工智能（IEEE 荣誉班）}
 \field{指导教师}{舒婷}
-\makebox[3.2cm][l]{\textbf{报\quad 告\quad 人}}\underline{\makebox[2.5cm][c]{\large 黄锐涵}}\hspace{.4cm}\textbf{学号}\ \underline{\makebox[3.4cm][c]{\large 2025681092}}\\[.55cm]
-\field{实验时间}{2026 年 12 月 8 日}
-\field{提交时间}{2026 年 12 月 8 日}
+\makebox[3.2cm][l]{\textbf{报\quad 告\quad 人}}\underline{\makebox[2.5cm][c]{黄锐涵}}\hspace{.4cm}\textbf{学号}\ \underline{\makebox[3.4cm][c]{2025681092}}\\[.55cm]
+\field{实验时间}{2026 年 12 月}
+\field{提交时间}{}
 }
 \vfill
-{\large\textbf{深圳大学教务部 制}}
+{\Large\textbf{教务处制}}
 \end{titlepage}
-
+\pagestyle{fancy}
+\fancyhead[L]{\small 深圳大学实验报告}
+\fancyhead[R]{\small Python 程序设计\quad 小项目三}
+\fancyfoot[C]{\thepage}
 \setcounter{page}{1}
-
-% ============================================================
-% 01 任务与方法
-% ============================================================
 \section{任务与方法}
+\subsection{公开阅读与作者权限}
+练习 19-1 的目标是让管理员在 Django 后台发布短文，让读者按时间浏览，登录后能用表单发帖和修改文章。练习 19-5 增加了一个约束：同一篇文章，任何人都能阅读，只有作者能在前台修改。为验证这一点，实验让不同用户对同一条记录发起请求，再比较响应和数据库中的记录。
 
-\subsection{目标与输入输出}
-练习 19-1 要求用 Django 搭建博客。管理员先在后台发表两篇短文，首页按发布时间展示文章，用户可以通过表单新建和编辑博文。练习 19-5 为文章加入作者字段。访客可以直接阅读，登录用户可以发帖，编辑权限由文章归属决定。
+\subsection{文章模型与时间顺序}
+项目 \code{Blog} 中的 \code{blogs} 应用用 \code{BlogPost} 保存文章。标题和正文由用户输入，时间和作者由服务端填写。用户与文章是一对多关系，一个账号可以发布多篇文章，每篇文章必须有一位作者。
 
-发帖和编辑表单接收标题与正文。保存成功后，页面跳回首页，访客可以打开文章详情。标题或正文只有空白时，表单显示错误并保留输入。编辑他人的文章时，服务器返回 HTTP 403。
-
-\subsection{数据模型}
-\code{BlogPost} 存在 SQLite 中。文章发布时记录 \code{date\_added}，后续编辑更新 \code{date\_updated}。每篇文章通过 \code{owner} 指向一个用户。首页默认按发布时间倒序，同一时间的文章再按 ID 排序，也可以切换为升序。演示库由 \code{seed\_demo} 创建，包含三名用户和四篇发布时间不同的短文。
-
-\begin{table}[H]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{\code{BlogPost} 数据模型字段、约束与迁移演进}
-\label{tab:model-schema}
-\begin{tabular}{@{}lll>{\raggedright\arraybackslash}p{6.5cm}@{}}
+\begin{table}[H]\centering\small
+\caption{一篇文章从发布到修改的字段变化}
+\begin{tabular}{@{}lll@{}}
 \toprule
-字段名 & Django 类型 & 约束 / 属性 & 用途说明 \\
-\midrule
-\code{title} & \code{CharField} & \code{max\_length=200} & 博文标题；\code{\_\_str\_\_} 超过 50 字符截断显示 \\
-\code{text} & \code{TextField} & 非空（表单去空白） & 博文正文；模板经 \code{linebreaks} 分段并自动转义 HTML \\
-\code{date\_added} & \code{DateTimeField} & \code{auto\_now\_add=True} & 首次发布时间（编辑时保持不变），作为排序依据 \\
-\code{date\_updated} & \code{DateTimeField} & \code{auto\_now=True} & 最近修改时间，编辑后在页面与后台可见 \\
-\code{owner} & \code{ForeignKey(User)} & \code{on\_delete=CASCADE} & 19-5 迁移 \code{0002} 显式数据回填后设为非空，关联文章作者 \\
+字段 & 新建时的取值 & 编辑时的处理\\\midrule
+\code{title}、\code{text} & 去首尾空白，标题最多 200 字符 & 校验通过才保存\\
+\code{date\_added} & 第一次写入的时间 & 保留原值\\
+\code{date\_updated} & 本次保存的时间 & 随保存更新\\
+\code{owner} & 指向登录用户的非空外键 & 前台表单不接受此字段\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{请求处理}
-\code{accounts} 负责注册、登录和登出，\code{blogs} 负责文章的读取和写入。视图使用 \code{BlogPostForm} 去掉标题与正文首尾的空白。新建文章时，视图从 \code{request.user} 取得作者。编辑时先查找文章，再比较当前用户 ID 与 \code{owner\_id}，通过后才建立或提交表单。后台注册 \code{BlogPostAdmin}，供有权限的员工查看和维护文章。
+首页按 \code{date\_added} 从早到晚列出全部文章。修改旧文只更新修改时间，文章仍在原来的位置。两篇文章的发布时间完全相同时，按主键从小到大排列。读者选择 \code{Newest First} 后，两项排序一起反转。
 
-\begin{table}[H]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\caption{系统路由、视图职责与角色访问控制矩阵}
-\label{tab:routes}
-\begin{tabular}{@{}lll>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
-\toprule
-路由 & 视图名称 & 匿名访客 & 非作者已登录用户 & 文章作者 / 管理员 \\
-\midrule
-\code{/}（\code{?order=desc|asc}） & \code{blogs:index} & 200 公开浏览 & 200 浏览（他人文章只读） & 200 浏览 + 显示本人编辑入口 \\
-\code{/posts/<id>/} & \code{blogs:post\_detail} & 200 公开阅读 & 200 只读（无编辑按钮） & 200 阅读 + 显示本人编辑入口 \\
-\code{/new\_post/} & \code{blogs:new\_post} & 302 跳转登录 & 200 表单 / POST 绑定本人 & 200 表单 / POST 绑定本人 \\
-\code{/edit\_post/<id>/} & \code{blogs:edit\_post} & 302 跳转登录 & \textbf{403 拒绝（表单前拦截）} & 200 预填表单 / POST 保存更新 \\
-\code{/accounts/*} & \code{accounts:*} & 注册或登录 & 已登录注册跳首页；POST 登出 & 同左 \\
-\code{/admin/} & Django Admin 入口 & 302 跳转登录 & 普通用户与未激活员工 302；无模型权限的已激活 \code{is\_staff} 返 200 & 已激活且 \code{is\_staff} 的员工/超管返 200 \\
-\code{/admin/blogs/blogpost/} & \code{BlogPostAdmin} & 302 跳转登录 & 普通/未激活员工 302；无 \code{view}/\code{change} 权限的已激活 \code{is\_staff} 返 \textbf{403} & 已激活 \code{is\_staff} 具 \code{view}/\code{change} 看列表 200，增改删分项鉴权；已激活 \code{is\_staff} 超管全权 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{新建与编辑流程}
+\code{accounts} 负责注册、登录与退出。新建和编辑各有独立页面，共用只接收标题和正文的 \code{BlogPostForm}。创建时先用 \code{save(commit=False)} 得到未写入数据库的实例，填入 \code{request.user} 后再保存。即使请求额外携带另一位用户的编号，作者仍是当前用户。
 
-% ============================================================
-% 02 可复现性
-% ============================================================
+编辑时，\code{login\_required} 先处理匿名请求。视图按文章编号查找记录，找不到就返回 404。找到后先比较 \code{owner\_id} 与当前用户编号，二者不等立即返回 403。只有作者能进入后续分支：GET 用原文预填，POST 将输入绑定到同一实例。保存成功后重定向到首页，刷新页面不会重复提交。
+
+\subsection{本人贡献}
+我依据题面确定了演示范围，按评分表组织复核。报告将后台建稿、匿名阅读、作者修改和非作者尝试修改串成一次实验，分别用页面截图、请求状态和数据库记录说明结果。
+
+\clearpage
 \section{可复现性}
+\subsection{环境与数据}
+实测环境为 Windows 11 x64、Python 3.12.10、Django 5.2.20、SQLite 3.49.1，时区 \code{Asia/Shanghai}。
 
-\subsection{运行环境、依赖清单与数据恢复方式}
-实验在 Windows 11（x64）上运行，使用 Python 3.12.10、Django 5.2.20（LTS）与 SQLite。\code{requirements.txt} 声明 \code{Django>=5.1,<6.0}，页面样式来自 \code{blogs/static/blogs/style.css}。\code{db.sqlite3} 由迁移命令生成。设置 \code{DJANGO\_DB\_PATH} 可以指定另一个 SQLite 文件，便于在临时库中重复实验。\code{DJANGO\_SECRET\_KEY}、\code{DJANGO\_DEBUG} 和 \code{DJANGO\_ALLOWED\_HOSTS} 可覆盖本地开发配置。
+在项目根目录运行 \code{python run\_local.py}，访问 \code{http://127.0.0.1:8000/}。启动器优先使用可用的本地环境，也能从 \code{vendor/wheels/} 离线建立虚拟环境。演示库初始化后有 3 个账号和 4 篇文章，账号见 README。
 
-\subsection{本地演示、手动建稿与报告编译步骤}
-仓库包含 Django 及其依赖的安装包。下载仓库并解压后，在有 Python 3.12 的机器上运行 \code{python run\_local.py}。脚本从 \code{vendor/wheels/} 安装依赖，建立独立演示库并启动服务，浏览器访问 \code{http://127.0.0.1:8000/} 即可查看博客。
-为按题目手动创建数据，可另用以下命令。自动化测试使用独立内存库。
-{\small
+\subsection{空库复现实验}
+以下 PowerShell 命令使用临时文件，与演示库分开。按提示创建超级用户 \code{editor}，密码自行设置。测试命令另用内存库。
 \begin{verbatim}
+$env:DJANGO_DB_PATH = [IO.Path]::GetTempFileName()
 python run_local.py migrate
 python run_local.py createsuperuser
+python run_local.py check
+python run_local.py makemigrations --check --dry-run
 python run_local.py test -v 2
-python run_local.py runserver
+python run_local.py runserver 127.0.0.1:8000
 \end{verbatim}
-}
-实验报告采用 \code{xeCJK}，需本机具备 \code{Noto Serif CJK SC} 或回退字体 Windows 宋体 \code{SimSun}；因干净检出不含 \code{report/build/}，编译前需先建目录。以下两种方式均从项目根目录 \code{Blog/} 独立复制执行：
-{\footnotesize
-\begin{verbatim}
-# 方式 1（XeLaTeX，运行两遍）
-Push-Location report
-xelatex -interaction=nonstopmode main.tex
-xelatex -interaction=nonstopmode main.tex
-Pop-Location
-New-Item -ItemType Directory -Force output\pdf | Out-Null
-Copy-Item report\main.pdf output\pdf\project3-report.pdf -Force
+用 \code{editor} 登录 \code{/admin/}，从 Blog posts 进入 Add，按图中编号依次保存两篇文章。在独立浏览器窗口打开首页，再注册 \code{alice} 写第三篇文章。另开一个独立会话注册 \code{bob}，用于检验编辑权限。
 
-# 方式 2（Tectonic，先在 report/ 下创建 build 目录）
-Push-Location report
-New-Item -ItemType Directory -Force build | Out-Null
-tectonic -X compile main.tex --outdir build
-Pop-Location
-New-Item -ItemType Directory -Force output\pdf | Out-Null
-Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
-\end{verbatim}
-}
-在空白 SQLite 数据库中运行迁移后，第一次运行 \code{seed\_demo} 得到三名用户和四篇短文，第二次新增文章数为零。手动复现时，可用 \code{createsuperuser} 建立管理员，再登录后台发帖。
-
-% ============================================================
-% 03 结果与证据
-% ============================================================
 \section{结果与证据}
-
-\subsection{公开浏览与后台发帖}
-图~\ref{fig:home-compare} 左侧是匿名首页，右侧是 \code{@alice} 登录后的首页。\code{@alice} 可以编辑自己的文章，也能阅读其他作者的文章。图~\ref{fig:admin} 记录了管理员在 \code{/admin/blogs/blogpost/add/} 新建两篇短文后的成功提示和文章列表。
-
-\begin{figure}[H]
-\centering
-\begin{minipage}[t]{0.488\linewidth}
-\centering
-\fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/01_home_public.png}}\\[2pt]
-{\small (a) 匿名访客公开首页（HTTP 200，无编辑入口）}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.488\linewidth}
-\centering
-\fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/02_home_alice.png}}\\[2pt]
-{\small (b) \code{@alice} 登录后首页（仅本人文章显示 \code{Edit Post}）}
-\end{minipage}
-\caption{公开浏览与按作者身份区分操作入口的实测页面对照（其余预填编辑表单截图见仓库 \code{docs/screenshots/03\_edit\_own\_post.png}）。}
-\label{fig:home-compare}
-\end{figure}
-\vspace{-4pt}
-\begin{figure}[H]
-\centering
-\fbox{\includegraphics[width=0.95\linewidth]{../docs/screenshots/06_admin_created_success.png}}
-\caption{临时库实测 Django Admin 连续新增两篇短文（\code{Admin Short Post \#1/\#2}）后的成功提示栏与文章列表。}
-\label{fig:admin}
-\end{figure}
-\vspace{-4pt}
-\subsection{前台编辑与权限验证}
-\code{@alice} 在 \code{/new\_post/} 新建文章，随后修改标题并保存。图~\ref{fig:frontend-and-403}(a) 显示更新后的标题和保存提示，图~\ref{fig:frontend-and-403}(b) 显示她打开 \code{@bob} 的编辑地址 \code{/edit\_post/4/} 时收到的 403 页面。
-
-\begin{figure}[H]
-\centering
-\begin{minipage}[t]{0.488\linewidth}
-\centering
-\fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/07_frontend_create_edit_saved.png}}\\[2pt]
-{\small (a) \code{@alice} 前台发帖并编辑保存后的首页反馈（HTTP 200）}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.488\linewidth}
-\centering
-\fbox{\includegraphics[width=0.97\linewidth]{../docs/screenshots/04_forbidden_403.png}}\\[2pt]
-{\small (b) \code{@alice} 越权访问 \code{/edit\_post/4/}（HTTP 403 拦截）}
-\end{minipage}
-\caption{19-1/19-5 核心写操作与越权保护实测对照：作者本人发帖与编辑均落库反馈，非作者访问编辑页在表单前即遭 403 拦截。}
-\label{fig:frontend-and-403}
+\subsection{后台建稿与公开首页}
+两次保存各产生一条后台新增日志。图 1 中后台把新稿排在上面，匿名首页按发布顺序先显示图书馆、再显示湖边。首页响应为 200，两篇文章均显示正文，页面没有编辑链接。
+\begin{figure}[H]\centering
+\includegraphics[width=.95\linewidth]{admin_result.png}\\[4pt]
+\includegraphics[width=.78\linewidth]{public_list.png}
+\caption{同两篇短文在后台列表（上）与匿名首页（下）的顺序}
 \end{figure}
 
-\subsection{自动化测试}
-\code{python manage.py test -v 2} 在独立的内存库中运行了 23 项测试，全部通过，用时 18.41 秒。表~\ref{tab:acceptance} 记录了请求结果和保存后的数据库状态。
+\clearpage
+\subsection{发帖与原文修改}
+\code{alice} 注册后在 \code{/new\_post/} 输入标题 \emph{Evening on campus} 和一行正文。发布后点击 Edit Post，表单中出现刚才保存的内容。随后把标题改成 \emph{Evening at the east gate}，并在正文补上 \emph{after the rain}。两次提交都返回 302，浏览器随后打开首页。
 
-\begin{table}[H]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\caption{19-1 / 19-5 核心功能与迁移回归验收证据表（\code{python manage.py test -v 2}：23/23 通过）}
-\label{tab:acceptance}
-\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.15cm} >{\raggedright\arraybackslash}p{3.65cm} >{\raggedright\arraybackslash}p{6.35cm} c @{}}
+\begin{figure}[H]\centering
+\includegraphics[width=.485\linewidth]{new_post.png}\hfill
+\includegraphics[width=.485\linewidth]{03_edit_own_post.png}\\[5pt]
+\includegraphics[width=.9\linewidth]{edited_card.png}
+\caption{新建时的输入（左）、编辑时预填的原文（右）及保存后的文章（下）}
+\end{figure}
+匿名窗口访问 \code{/posts/3/} 返回 200，并显示新标题和补充后的正文。通过独立会话重新读取，可以确认改动已保存，其他读者也能看见。
+
+\subsection{非作者的两次请求}
+\code{bob} 直接打开 \code{/edit\_post/3/} 收到 403。随后用他的登录会话和有效的 CSRF 令牌发送 POST，把标题和正文都填为 \code{Changed}。服务端再次返回 403，响应指出只有 \code{alice} 可以编辑。回查 SQLite，第 3 篇的标题仍为 \emph{Evening at the east gate}，正文仍以 \emph{after the rain} 结尾，作者仍为 \code{alice}。
+\begin{figure}[H]\centering
+\includegraphics[width=.72\linewidth]{forbidden_card.png}
+\caption{非作者访问编辑页时的响应与只读入口}
+\end{figure}
+
+\clearpage
+\subsection{自动化测试与边界结果}
+Django 系统检查未报告问题，迁移检查未发现模型差异。内存测试库运行 33 项测试，全部通过。测试输出和浏览器请求记录保存在 \code{docs/verification/}，界面截图保存在 \code{docs/screenshots/}。
+
+\begin{table}[H]\centering\small
+\caption{按测试类归组的运行结果}
+\begin{tabular}{@{}lcl@{}}
 \toprule
-验收项与测试类 & 验证场景与输入 & 实测响应码、数据库断言与画面证据 & 用例 \\
-\midrule
-后台建稿与门禁\newline\code{BlogAdminTests} & 超管经 \code{/admin/.../add/} 连建 2 篇短文；普通/未激活员工访问后台 & 均返 302 $\to$ 200 含 \code{was added successfully}，库增 2 篇且首页按序展示（图~\ref{fig:admin}）；普通与 \code{is\_staff,!is\_active} 均 302 跳后台登录 & 2/2 \\
-公开浏览与排序\newline\code{PublicBlogViewsTests} & 匿名访问 \code{/}、\code{?order=asc|bad}、\code{/posts/<id>/} 及含 \code{<script>} 博文 & 匿名 200 无编辑链接；倒序/升序与非法参数回退精确匹配；缺 ID 返 404；XSS 载荷转义为 \code{\&lt;script\&gt;}（图~\ref{fig:home-compare}） & 4/4 \\
-前台发帖与编辑\newline\code{AuthenticatedBlogCrudTests} & 匿名 GET/POST 写路由；\code{@alice} 发帖（夹带伪造 \code{owner}）、纯空白与本人编辑 & 匿名 302 跳登录且 0 写入；发帖去空白且强绑 \code{owner=alice}；纯空白报错不写库；编辑更新标题正文且保留 \code{date\_added}（图~\ref{fig:frontend-and-403}(a)） & 4/4 \\
-非作者越权拦截\newline\code{OwnershipSecurityTests} & \code{@bob} 与非作者超管对 \code{@alice} 博文发 GET/POST \code{/edit\_post/<id>/} & 均在表单实例化前返 \textbf{HTTP 403}，响应无表单按钮，\code{refresh\_from\_db()} 证实标题正文零改动；首页隐藏他人编辑链接（图~\ref{fig:frontend-and-403}(b)） & 4/4 \\
-注册登录与模型\newline\code{AccountsAuthTests},\newline\code{BlogPostModelTests} & 注册自动登录、口令不一致、保留 \code{next}、POST 登出、\code{\_\_str\_\_} 与级联删 & 注册写库并建会话；登出清会话；超 50 字截断；删作者时 \code{CASCADE} 同步删其博文 & 6/6 \\
-旧稿迁移升级\newline\code{LegacyMigrationTests} & \code{MigrationExecutor} 从 \code{0001}+\code{auth 0012} 迁至 \code{0002}（三组场景） & 含 \code{id=1} 普通用户与 \code{id=7} 超管时旧稿归 \code{id=7}；无管理员时归禁用不可登录占位号（\code{!is\_active}、口令以 \code{!} 开头）；空表不建占位号 & 3/3 \\
+检查对象 & 通过数 & 代表性断言\\\midrule
+账号与文章模型 & 6/6 & 注册后建立会话，退出后清除会话\\
+公开页面 & 4/4 & 两种排序、缺失文章 404、HTML 转义\\
+创建与修改 & 4/4 & 匿名跳转登录，空白输入不入库\\
+作者权限 & 4/4 & 非作者不能保存，原文保持不变\\
+后台管理 & 2/2 & 连建两篇，普通用户不能进入管理页\\
+旧数据迁移 & 3/3 & 管理员编号不为 1、无管理员、空表\\
+边界与演示库 & 10/10 & 同时发布、表单调用顺序、重复启动等\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% ============================================================
-% 04 分析与反思
-% ============================================================
 \section{分析与反思}
+\subsection{权限判定的时机}
+只检查 403 有一个盲点。请求若缺少 CSRF 令牌，中间件就能拒绝它，作者判断可能根本没执行。浏览器测试带上了有效令牌，另一个测试用调用记录器替代视图中的表单类。非作者执行 GET 和 POST 后，表单构造次数为零。结合回查原文的结果，能同时验证拒绝发生在表单处理前，且数据库没有被改写。
 
-\subsection{权限与排序}
-博文已经公开，因此访问他人的编辑页时返回 HTTP 403，页面提供返回只读文章的入口。服务端先检查作者，再处理表单。测试发送非作者的编辑请求后重新读取记录，标题和正文都保持原值。首页使用 \code{select\_related('owner')} 读取文章及其作者，省下逐篇查询作者的开销。发布时间相同的文章按 ID 排序，两种排序方向均有固定顺序。
+\subsection{演示数据的重复写入}
+初版用作者和标题查找样文。连续启动两次，文章数都为 4，看起来没有问题。把第一篇改名为 \code{Revised} 再启动，旧标题查不到，脚本就把原稿又插入一次，文章数变成 5。标题允许编辑，用它判断是否初始化过并不可靠。改成仅在用户表和文章表都为空时一次写入后，同样操作仍有 4 篇，改过的标题也保留下来。
 
-\subsection{旧文章迁移}
-初版 \code{0002\_blogpost\_owner.py} 把旧文章的作者设成了 \code{id=1}。从空库迁移时表里没有文章，测试没有暴露这个问题。用 \code{MigrationExecutor} 建出含旧文章的 19-1 数据库，并创建 \code{id=7} 的管理员后，升级触发了 \code{IntegrityError}。如果 \code{id=1} 是普通用户，迁移会把旧文章归到该用户名下。
+\subsection{排序、查询与规模}
+图 1 的两篇文章显示为同一秒，数据库仍可能保存不同的微秒值。测试把两条记录的完整时间戳设为相同，再验证正反两种顺序。首页用 \code{select\_related} 同时读取作者，计数直接复用文章列表。在两篇文章的匿名首页，实测只执行一条 SQL。
 
-修正后的 \code{0002} 先添加可空的 \code{owner}，用 \code{RunPython} 回填旧稿作者，再将字段设为非空。回填按已激活超级用户、其他超级用户、已激活员工的顺序查找，每组按 ID 选第一位。没有合适账号时，旧稿归给停用且没有可用口令的账号。三项迁移测试覆盖了管理员 ID 不为 1、无管理员和空表。
+单条查询仍会取回全部正文。文章增加后，页面大小和内存占用会一同增长。下一步可以按发布时间与主键分页，并增加跨页同一时刻发帖的用例，检查翻页时有无漏文或重复。
 
-\subsection{局限与改进}
-首页一次显示全部文章，文章增多后可用 \code{Paginator} 分页。正文目前按纯文本显示。如果支持 Markdown，需要在输出前清理生成的 HTML。当前复现使用本地 SQLite，部署时还需要配置静态资源、HTTPS 和会话 Cookie。
-
-我依据题面确定了演示范围，并根据评分表组织复核。Antigravity 实现了项目并起草报告，Codex 复跑测试、检查结果并协助修改报告。
-
-
-% ============================================================
-% 批阅与成绩评定页（深圳大学实验报告标准模板）
-% ============================================================
 \clearpage
 \thispagestyle{empty}
-\null
-\begin{tikzpicture}[remember picture,overlay]
-\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);
-\node[anchor=north west] at ($(current page.north west)+(2.6cm,-3.8cm)$) {\textbf{指导教师批阅意见：}};
-\node[anchor=north west] at ($(current page.north west)+(2.6cm,-12cm)$) {\textbf{成绩评定：}};
-\node[anchor=north east] at ($(current page.north east)+(-2.6cm,-16cm)$) {\textbf{指导教师签字：}\hspace{2cm}};
-\node[anchor=north east] at ($(current page.north east)+(-2.6cm,-17cm)$) {\textbf{年}\hspace{1cm}\textbf{月}\hspace{1cm}\textbf{日}};
-\node[anchor=north west] at ($(current page.north west)+(2.6cm,-20cm)$) {\textbf{备注：}};
-\node[anchor=north west,align=left,text width=16cm] at ($(current page.south west)+(2cm,3.1cm)$) {\small 注：1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\\phantom{注：}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。};
+% 绘制正文外框（包含批阅区域）
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
 \end{tikzpicture}
-\vfill\null
+
+\vspace{1cm}
+
+% 批阅区
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+% 备注部分
+\noindent \textbf{备注：}
+
+% 框外的注释
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+% ============================================================
+%                      文档结束
+% ============================================================
 
 \end{document}

@@ -1,0 +1,64 @@
+[
+  {
+    "step": "browser",
+    "version": "148.0.7778.96"
+  },
+  {
+    "step": "admin add",
+    "title": "Morning at the library",
+    "post_status": 302,
+    "rows": 1
+  },
+  {
+    "step": "admin add",
+    "title": "Afternoon by the lake",
+    "post_status": 302,
+    "rows": 2
+  },
+  {
+    "step": "anonymous home",
+    "status": 200,
+    "titles": [
+      "Morning at the library",
+      "Afternoon by the lake"
+    ],
+    "edit_links": 0
+  },
+  {
+    "step": "register alice",
+    "post_status": 302
+  },
+  {
+    "step": "new post",
+    "post_status": 302
+  },
+  {
+    "step": "edit own post",
+    "post_status": 302
+  },
+  {
+    "step": "anonymous read",
+    "status": 200,
+    "title": "Evening at the east gate"
+  },
+  {
+    "step": "bob GET /edit_post/3/",
+    "status": 403,
+    "form_fields": 0
+  },
+  {
+    "step": "bob POST /edit_post/3/",
+    "status": 403,
+    "db_after": [
+      "Evening at the east gate",
+      "The east gate was quiet after the rain.",
+      "alice"
+    ],
+    "admin_add_entries": 2
+  },
+  {
+    "step": "mobile width",
+    "width": 375,
+    "pages_without_overflow": 4
+  }
+]

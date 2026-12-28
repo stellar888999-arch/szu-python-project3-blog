@@ -1,112 +1,105 @@
-# 小项目 3：Django 受保护博客系统（19-1 & 19-5）
+# 小项目三 · Django 博客
 
-基于 Django 5.2 实现的多用户博客应用，完成《Python Crash Course》练习 19-1（Blog）与 19-5（Protected Blog）：公开按时间顺序浏览全部文章、Django Admin 后台建稿管理、用户注册/登录/登出、前台发帖与编辑表单，以及表单处理前的作者所有权校验（HTTP 403 拦截）。
+练习 19-1 和 19-5。首页公开列出所有文章，默认从早到晚。注册后可以发帖，登录后只能在前台编辑自己的文章。
 
-实验报告位于 [output/pdf/project3-report.pdf](output/pdf/project3-report.pdf)，LaTeX 源码见 [report/main.tex](report/main.tex)。
+[实验报告 PDF](output/pdf/project3-report.pdf) · [LaTeX 源文件](report/main.tex) · [Django 测试输出](docs/verification/django-tests.txt) · [浏览器记录](docs/verification/browser.json)
 
-## 下载后运行
+## 本地运行
 
-在已安装 Python 3.11 或更新版本的电脑上，从 GitHub 下载 ZIP 后解压，在项目根目录运行以下命令。Django 及其依赖已随项目提供。
+将仓库解压到可写目录，在含 `manage.py` 的项目根目录打开终端。推荐 Windows 11 x64 和 Python 3.12，启动脚本要求 Python 3.11 或更高版本。
 
 ```powershell
 python run_local.py
 ```
 
-打开 [本地博客](http://127.0.0.1:8000/)。脚本在 `.venv/` 创建独立的 Python 环境，从 `vendor/wheels/` 安装依赖，再迁移 `.venv/demo.sqlite3` 并载入演示数据。退出服务请按 `Ctrl+C`。
+打开 [首页](http://127.0.0.1:8000/)，用 Ctrl+C 停止。若 8000 已占用，可先关闭之前启动的博客服务，或使用下面的手动流程指定其他端口。
 
-## 环境与复现
+启动器先检查项目虚拟环境和当前 Python。已有可用的 Django 5.2.20 时直接复用。否则会通过标准库 venv 建立 `.venv/`，用 pip 的 `--no-index` 从 [vendor/wheels](vendor/wheels/) 安装 [requirements.txt](requirements.txt) 中的依赖。需要带 venv 和 ensurepip 的完整 Python 发行版。项目运行所需的样式、数据库迁移、演示数据和 4 个 wheel 已随仓提供，无需另行下载。浏览器自动化与 LaTeX 只用于重新生成证据和报告。
 
-实测环境为 Windows 11（x64）、Python 3.12.10、Django 5.2.20（LTS）与内置 SQLite。依赖清单见 [requirements.txt](requirements.txt)，页面样式随项目提供。
+无参数启动使用独立的 `.demo/demo.sqlite3`。第一次运行自动迁移并创建下列账号和 4 篇样文。只在用户表和文章表都为空时初始化，重启会保留已编辑的标题。
 
-`Blog/settings.py` 支持通过环境变量 `DJANGO_SECRET_KEY`、`DJANGO_DEBUG`、`DJANGO_ALLOWED_HOSTS`、`DJANGO_DB_PATH` 覆盖本地开发配置。
+| 本地演示账号 | 密码 | 操作 |
+| --- | --- | --- |
+| admin | `AdminPass2026!` | 登录 [Django Admin](http://127.0.0.1:8000/admin/)，查看或新增文章 |
+| alice | `AlicePass2026!` | 登录后编辑第 3 篇，或发布新文章 |
+| bob | `BobPass2026!` | 阅读 Alice 的文章，访问 `/edit_post/3/` 应收到 403 |
 
-- `migrate` 在本地按迁移记录（`blogs/migrations/0001_initial.py`、`0002_blogpost_owner.py`）创建表结构。仓库通过 `.gitignore` 排除本地 `db.sqlite3`；若需在不改动本地 `db.sqlite3` 的前提下单独验证，可先设置环境变量 `$env:DJANGO_DB_PATH="$env:TEMP\blog_verify.sqlite3"` 再执行迁移或造数。
-- `seed_demo` 是幂等初始化命令，**仅用于本地演示**，会创建 3 个演示账号与 4 篇按时间递增的短博文（重复执行返回 `0 newly created`）：
-  - 超级用户：`admin` / `AdminPass2026!`（用于本地登录 `/admin/`）
-  - 普通作者：`alice` / `AlicePass2026!`、`bob` / `BobPass2026!`
-- `python run_local.py test -v 2` 在独立内存测试库上运行全部 **23 项自动化测试**（涵盖模型、公开浏览与排序、注册/登录/POST 登出、表单去空白校验、XSS 转义、伪造 `owner` 防护、跨用户 GET/POST 403 拦截、后台创建两篇短文与 `active staff` 门禁，以及 3 项 19-1 旧数据迁移回归测试）。
+这些公开口令仅供本机演示。默认使用回环地址、开发密钥与调试模式。已有旧版演示库 `.venv/demo.sqlite3` 时不会自动覆盖或搬迁旧数据。
 
-### 按题面 19-1 / 19-5 手动建立管理员与博文
+## 从空库重现报告
+
+以下命令适用于 PowerShell。带参数的启动器把参数交给 Django 管理命令，使用 `DJANGO_DB_PATH` 指向的数据库，未指定时为根目录的 `db.sqlite3`。测试单独使用内存数据库。
 
 ```powershell
+$env:DJANGO_DB_PATH = [IO.Path]::GetTempFileName()
 python run_local.py migrate
 python run_local.py createsuperuser
-python run_local.py runserver
+python run_local.py check
+python run_local.py makemigrations --check --dry-run
+python run_local.py test -v 2
+python run_local.py runserver 127.0.0.1:8000
 ```
 
-手动流程使用项目根目录的 `db.sqlite3`，与自动演示库分开。
+1. 建立超级用户 `editor`，自行设置密码。服务启动后登录 `/admin/`，在 **Blog posts → Add** 依次发布 *Morning at the library* 和 *Afternoon by the lake*。默认作者为当前管理员。
+2. 退出后台，在首页检查两篇文章从早到晚显示。切换 **Newest First** 可反向排列。点击标题打开公开详情。
+3. 在 `/accounts/register/` 注册 `alice`，自动登录后打开 `/new_post/`。标题填 *Evening on campus*，正文填 *The east gate was quiet.*。发布后点击 **Edit Post**，修改为 *Evening at the east gate* 和 *The east gate was quiet after the rain.*，保存并从匿名窗口读取。
+4. 退出后注册 `bob`，直接访问 `/edit_post/3/`。应看到 403 和只读入口。自动化测试还检查非作者提交有效内容时，表单构造次数为零、文章未变。
+5. 结束实验后关闭此 PowerShell 会话，或运行 `Remove-Item Env:DJANGO_DB_PATH` 清除本会话的临时库设置。数据库文件不会随该命令删除。
 
-1. 访问 `http://127.0.0.1:8000/admin/`，用刚创建的超级用户登录并在 `Blogs -> Blog posts -> Add blog post` 手动创建至少两篇短博文。
-2. 访问 `http://127.0.0.1:8000/` 匿名确认全部文章公开按时间顺序展示（支持 `Newest First` / `Oldest First` 切换）。
-3. 通过 `/accounts/register/` 注册普通用户并登录后，访问 `/new_post/` 发帖、`/edit_post/<id>/` 编辑本人文章，并测试直接访问他人文章编辑路由触发 HTTP 403 拦截。
+## 代码结构
 
-### 实验报告编译
+| 路径 | 职责 |
+| --- | --- |
+| `Blog/settings.py`、`Blog/urls.py` | SQLite、上海时区、会话、CSRF、中间件和路由。可覆盖 DJANGO_SECRET_KEY、DJANGO_DEBUG、DJANGO_ALLOWED_HOSTS、DJANGO_DB_PATH |
+| `accounts/` | 注册并登录、登录回跳、POST 退出及账号测试 |
+| `blogs/models.py`、`blogs/migrations/` | BlogPost 字段与用户外键。0002 先允许空作者，回填旧稿后再设为非空 |
+| `blogs/admin.py` | 后台列表、筛选、搜索和作者预选 |
+| `blogs/views.py`、`blogs/urls.py` | 首页、详情、新建、编辑。前台只允许作者进入编辑表单 |
+| `blogs/forms.py` | 新建和编辑共用字段白名单，仅标题和正文，去首尾空白并校验 |
+| `templates/`、`blogs/templates/`、`blogs/static/` | 导航、403 页面、文章和表单模板、本地 CSS |
+| `blogs/management/commands/seed_demo.py` | 事务内初始化空库，避免重启时重复生成演示文章 |
+| `blogs/tests.py`、`blogs/test_regressions.py`、`accounts/tests.py` | 33 项 Django 测试，包括权限顺序、数据迁移和边界输入 |
+| `run_local.py`、`vendor/wheels/` | 运行环境选择、离线依赖、独立演示库与本地服务 |
+| `scripts/browser_review.py`、`docs/` | 可选浏览器验证、截图与实测输出 |
+| `report/`、`output/pdf/` | 课程模板改写的 LaTeX 源文件和最终报告 |
 
-报告源码使用 `xeCJK` 排版，优先加载 `Noto Serif CJK SC` 字体，系统未安装时自动回退至 Windows 宋体 `SimSun`（见 `report/main.tex` 第 4–5 行）。以下两种方式均从项目根目录 `Blog/` 执行，且会自动创建输出目录（干净检出不包含被 `.gitignore` 忽略的 `report/build/`）：
+## 路由与权限
 
-**方式 1：使用 XeLaTeX（需编译两遍以稳定交叉引用）**
+| 地址 | 访客 | 已登录非作者 | 作者 |
+| --- | --- | --- | --- |
+| `/`、`/posts/<id>/` | 公开，200 | 公开，200 | 200，显示编辑入口 |
+| `/new_post/` | 302 到登录页 | 可以发帖 | 可以发帖 |
+| `/edit_post/<id>/` | 302 到登录页 | GET 和 POST 均为 403 | GET 预填，合法 POST 更新后 302 回首页 |
+
+前台编辑按登录、查文章、核对作者、构造表单的顺序执行。已登录用户访问不存在的文章返回 404。前台的超级用户也受作者检查约束。后台入口要求活跃员工身份，文章列表还需查看或修改权限，增改删由 Django Admin 分项鉴权。首页支持 `?order=asc` 和 `?order=desc`，非法值回退到升序，同时发布按主键排序。
+
+## 验证与报告
+
+实测 Windows 11 x64、Python 3.12.10、Django 5.2.20、SQLite 3.49.1。检查没有发现系统问题或未生成的迁移。33 项测试全部通过。浏览器在新库完成两次后台建稿、注册、发布、编辑、匿名查看和非作者 GET/POST 拒绝，并以 375 像素宽度检查四个页面。
+
+已有 Playwright 和 Chromium 的机器可选运行以下命令。脚本使用临时 SQLite 文件、随机端口和独立浏览器会话，会更新 `docs/screenshots/` 和 `docs/verification/browser.json`。若使用已有 Chromium，可先设置环境变量 `BLOG_CHROMIUM` 为浏览器可执行文件路径。本次使用 Playwright 1.65.3 与 Chromium 148.0.7778.96。
 
 ```powershell
-Push-Location report
-xelatex -interaction=nonstopmode main.tex
-xelatex -interaction=nonstopmode main.tex
-Pop-Location
-New-Item -ItemType Directory -Force output\pdf | Out-Null
-Copy-Item report\main.pdf output\pdf\project3-report.pdf -Force
+python scripts/browser_review.py
 ```
 
-**方式 2：使用 Tectonic**
+| 后台建稿 | 匿名浏览 |
+| --- | --- |
+| ![管理员新增两篇短文](docs/screenshots/06_admin_created_success.png) | ![匿名首页](docs/screenshots/01_home_public.png) |
+
+| 作者编辑后 | 非作者访问 |
+| --- | --- |
+| ![保存成功](docs/screenshots/07_frontend_create_edit_saved.png) | ![权限拒绝](docs/screenshots/04_forbidden_403.png) |
+
+报告使用深圳大学 Python 课程 2026 版 LaTeX 模板，正文 4 页，封面和批阅页各 1 页。使用 Noto Serif CJK SC 或 Windows 宋体。可在根目录用以下命令重新编译，也可进入 report 目录用 XeLaTeX 编译两遍。保留 `docs/screenshots/` 相对路径。
 
 ```powershell
 Push-Location report
 New-Item -ItemType Directory -Force build | Out-Null
 tectonic -X compile main.tex --outdir build
 Pop-Location
-New-Item -ItemType Directory -Force output\pdf | Out-Null
-Copy-Item report\build\main.pdf output\pdf\project3-report.pdf -Force
+New-Item -ItemType Directory -Force output/pdf | Out-Null
+Copy-Item report/build/main.pdf output/pdf/project3-report.pdf -Force
 ```
 
-## 项目结构
-
-| 文件 / 目录 | 说明 |
-| --- | --- |
-| `run_local.py`, `vendor/wheels/` | 离线启动脚本与 Django 5.2.20、asgiref 3.13.0、sqlparse 0.6.1、tzdata 2026.6 的原始安装包，许可证随包提供 |
-| `manage.py` | Django 命令行入口 |
-| `Blog/settings.py`, `Blog/urls.py` | 项目配置（支持环境变量覆盖密钥/调试/主机/数据库路径、时区 `Asia/Shanghai`、认证跳转）与根路由 |
-| `blogs/models.py` | `BlogPost` 模型（`title`, `text`, `date_added`, `date_updated`, `owner`） |
-| `blogs/admin.py` | `BlogPostAdmin` 注册（列表展示、按作者/日期筛选、检索与默认作者预填） |
-| `blogs/forms.py` | `BlogPostForm`（标题/正文非空及去首尾空白校验，字段白名单不含 `owner`） |
-| `blogs/views.py`, `blogs/urls.py` | 首页时间排序（`select_related('owner')`）、详情页、发帖页与带前置 403 所有权校验的编辑页 |
-| `blogs/migrations/` | 增量迁移：`0001_initial.py` 建表；`0002_blogpost_owner.py` 通过 `AddField(null=True)` → `RunPython` 确定性回填旧稿作者 → `AlterField(null=False)` 安全升级 |
-| `blogs/management/commands/seed_demo.py` | 本地演示数据幂等初始化命令 |
-| `blogs/tests.py`, `accounts/tests.py` | 23 项自动化功能、权限与旧稿迁移回归测试 |
-| `accounts/` | 用户注册视图（`UserCreationForm` + 自动登录）与认证路由/模板 |
-| `templates/`, `blogs/templates/`, `blogs/static/` | 公共基础模板、`403.html`、各业务模板与离线可用样式表 `style.css` |
-| `docs/screenshots/` | 本地与临时库实测浏览器截图（7 张） |
-| `report/main.tex`, `output/pdf/project3-report.pdf` | 深圳大学实验报告 LaTeX 源码与编译 PDF（正文 ≤ 5 页） |
-
-## 路由与访问控制矩阵
-
-| 路由 | 视图 | 匿名访客 | 非作者已登录用户 | 文章作者 |
-| --- | --- | --- | --- | --- |
-| `/`（支持 `?order=desc\|asc`） | `blogs:index` | 200 公开浏览 | 200 公开浏览（他人文章只读） | 200 公开浏览 + 显示编辑入口 |
-| `/posts/<id>/` | `blogs:post_detail` | 200 公开阅读 | 200 只读 | 200 阅读 + 显示编辑入口 |
-| `/new_post/` | `blogs:new_post` | 302 跳转登录页 | 200 表单 / POST 绑定当前用户 | 200 表单 / POST 绑定当前用户 |
-| `/edit_post/<id>/` | `blogs:edit_post` | 302 跳转登录页 | **403 拦截（表单处理前拒绝 GET/POST）** | 200 预填表单 / POST 保存更新 |
-| `/accounts/register/`, `login/`, `logout/` | `accounts:*` | 注册 / 登录 | 已登录访问注册跳回首页；POST 登出 | 同左 |
-| `/admin/` | Django Admin 后台入口 | 302 跳转后台登录 | 普通用户与未激活员工（`!is_active`）302 跳转后台登录；已激活 `is_staff`（即使无模型权限）返回 **200** 进入后台首页 | 已激活且 `is_staff=True` 的员工或超级用户返回 200（超级用户同样需满足 `is_active` 与 `is_staff` 入口条件） |
-| `/admin/blogs/blogpost/` | `BlogPostAdmin` 模型管理页 | 302 跳转后台登录 | 普通用户与未激活员工 302 跳转登录；无 `view`/`change` 权限的已激活 `is_staff` 列表返 **403** | 已激活 `is_staff` 具 `view_blogpost` 或 `change_blogpost` 权限可查看列表（200），新增/修改/删除分别校验对应 `add`/`change`/`delete` 权限；已激活且 `is_staff=True` 的超级用户具备全部模型权限 |
-
-## 运行界面截图
-
-| 匿名公开首页（按时间顺序展示全部文章） | 已登录用户 `@alice` 首页（仅本人文章可编辑） |
-| :---: | :---: |
-| ![Public home page](docs/screenshots/01_home_public.png) | ![Logged-in home page](docs/screenshots/02_home_alice.png) |
-
-| Django Admin 后台新增两篇短文后的成功提示与列表（临时库实测） | 前台 `/new_post/` 发帖并 `/edit_post/` 编辑保存结果（临时库实测） |
-| :---: | :---: |
-| ![Admin created two short posts](docs/screenshots/06_admin_created_success.png) | ![Front-end create and edit saved](docs/screenshots/07_frontend_create_edit_saved.png) |
-
-| `@alice` 编辑本人文章（预填表单） | `@alice` 越权访问 `@bob` 文章编辑页（HTTP 403 拦截） |
-| :---: | :---: |
-| ![Edit own post](docs/screenshots/03_edit_own_post.png) | ![403 Forbidden](docs/screenshots/04_forbidden_403.png) |
+本地仓库保留原开发历史，可用 `git log --oneline --reverse` 查看。普通源码 ZIP 只包含文件快照。

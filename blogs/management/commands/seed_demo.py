@@ -2,6 +2,7 @@ from datetime import datetime, timezone as dt_timezone
 
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
+from django.db import transaction
 
 from blogs.models import BlogPost
 
@@ -54,42 +55,24 @@ DEMO_POSTS = [
 class Command(BaseCommand):
     help = 'Seed local development superuser, demo authors, and chronological sample posts.'
 
+    @transaction.atomic
     def handle(self, *args, **options):
+        # Titles can change. Re-seeding by title would resurrect renamed posts.
+        if User.objects.exists() or BlogPost.objects.exists():
+            self.stdout.write('Database already in use: 0 newly created.')
+            return
+
         users = {}
         for username, password, email, is_super in DEMO_USERS:
-            user, created = User.objects.get_or_create(
-                username=username,
-                defaults={'email': email},
-            )
-            if created:
-                user.set_password(password)
-                if is_super:
-                    user.is_staff = True
-                    user.is_superuser = True
-                user.save()
-                role = 'superuser' if is_super else 'user'
-                self.stdout.write(f'Created demo {role}: {username}')
-            else:
-                self.stdout.write(f'Reused existing user: {username}')
-            users[username] = user
+            create = User.objects.create_superuser if is_super else User.objects.create_user
+            users[username] = create(username=username, email=email, password=password)
 
-        created_posts = 0
         for title, text, username, timestamp in DEMO_POSTS:
-            post, created = BlogPost.objects.get_or_create(
-                title=title,
-                owner=users[username],
-                defaults={'text': text},
+            post = BlogPost.objects.create(title=title, text=text, owner=users[username])
+            BlogPost.objects.filter(pk=post.pk).update(
+                date_added=timestamp, date_updated=timestamp,
             )
-            if created:
-                BlogPost.objects.filter(pk=post.pk).update(
-                    date_added=timestamp,
-                    date_updated=timestamp,
-                )
-                created_posts += 1
-
-        self.stdout.write(
-            self.style.SUCCESS(
-                f'Demo data ready: {User.objects.count()} users, '
-                f'{BlogPost.objects.count()} posts ({created_posts} newly created).'
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(
+            f'Demo data ready: {len(users)} users, {len(DEMO_POSTS)} posts '
+            f'({len(DEMO_POSTS)} newly created).'
+        ))

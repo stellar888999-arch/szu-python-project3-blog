@@ -61,23 +61,23 @@ class PublicBlogViewsTests(TestCase):
             date_added=datetime(2026, 12, 2, 8, 0, tzinfo=dt_timezone.utc),
         )
 
-    def test_home_page_is_public_and_defaults_to_newest_first(self):
+    def test_home_page_is_public_and_defaults_to_oldest_first(self):
         response = self.client.get(reverse('blogs:index'))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(list(response.context['posts']), [self.newer, self.older])
+        self.assertEqual(list(response.context['posts']), [self.older, self.newer])
         self.assertContains(response, 'First Post')
         self.assertContains(response, 'Second Post')
         self.assertNotContains(response, 'Edit Post')
 
-    def test_home_page_supports_oldest_first_and_handles_invalid_order(self):
-        asc_response = self.client.get(reverse('blogs:index'), {'order': 'asc'})
-        self.assertEqual(asc_response.status_code, 200)
-        self.assertEqual(list(asc_response.context['posts']), [self.older, self.newer])
+    def test_home_page_supports_newest_first_and_handles_invalid_order(self):
+        desc_response = self.client.get(reverse('blogs:index'), {'order': 'desc'})
+        self.assertEqual(desc_response.status_code, 200)
+        self.assertEqual(list(desc_response.context['posts']), [self.newer, self.older])
 
         invalid_response = self.client.get(reverse('blogs:index'), {'order': 'unknown'})
         self.assertEqual(invalid_response.status_code, 200)
-        self.assertEqual(invalid_response.context['order'], 'desc')
-        self.assertEqual(list(invalid_response.context['posts']), [self.newer, self.older])
+        self.assertEqual(invalid_response.context['order'], 'asc')
+        self.assertEqual(list(invalid_response.context['posts']), [self.older, self.newer])
 
     def test_post_detail_is_public_and_missing_post_returns_404(self):
         ok_resp = self.client.get(reverse('blogs:post_detail', args=[self.older.id]))
@@ -289,7 +289,7 @@ class BlogAdminTests(TestCase):
         self.assertEqual(home_resp.status_code, 200)
         self.assertEqual(
             [post.title for post in home_resp.context['posts']],
-            ['Admin Post Two', 'Admin Post One'],
+            ['Admin Post One', 'Admin Post Two'],
         )
 
     def test_regular_and_inactive_staff_users_cannot_access_admin_changelist(self):

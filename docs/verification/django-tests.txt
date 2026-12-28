@@ -1,0 +1,71 @@
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+Found 33 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, blogs, contenttypes, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying blogs.0001_initial... OK
+  Applying blogs.0002_blogpost_owner... OK
+test_authenticated_user_visiting_register_is_redirected_home (accounts.tests.AccountsAuthTests.test_authenticated_user_visiting_register_is_redirected_home) ... ok
+test_login_respects_next_redirect_and_logout_clears_session (accounts.tests.AccountsAuthTests.test_login_respects_next_redirect_and_logout_clears_session) ... ok
+test_register_rejects_mismatched_passwords (accounts.tests.AccountsAuthTests.test_register_rejects_mismatched_passwords) ... ok
+test_user_can_register_and_is_automatically_logged_in (accounts.tests.AccountsAuthTests.test_user_can_register_and_is_automatically_logged_in) ... ok
+test_active_staff_without_model_permission (blogs.test_regressions.BlogBoundaryTests.test_active_staff_without_model_permission) ... ok
+test_anonymous_empty_archive (blogs.test_regressions.BlogBoundaryTests.test_anonymous_empty_archive) ... ok
+test_csrf_on_write_routes (blogs.test_regressions.BlogBoundaryTests.test_csrf_on_write_routes) ... ok
+test_denied_before_form_construction (blogs.test_regressions.BlogBoundaryTests.test_denied_before_form_construction) ... ok
+test_edit_preserves_owner_even_if_post_contains_owner (blogs.test_regressions.BlogBoundaryTests.test_edit_preserves_owner_even_if_post_contains_owner) ... ok
+test_equal_timestamps_and_single_query (blogs.test_regressions.BlogBoundaryTests.test_equal_timestamps_and_single_query) ... ok
+test_missing_edit_and_unsupported_methods (blogs.test_regressions.BlogBoundaryTests.test_missing_edit_and_unsupported_methods) ... ok
+test_title_length_boundary_and_failed_edit (blogs.test_regressions.BlogBoundaryTests.test_title_length_boundary_and_failed_edit) ... ok
+test_existing_user_database_is_left_alone (blogs.test_regressions.DemoTests.test_existing_user_database_is_left_alone) ... ok
+test_relaunch_preserves_renamed_posts (blogs.test_regressions.DemoTests.test_relaunch_preserves_renamed_posts) ... ok
+test_anonymous_user_is_redirected_from_new_and_edit_views (blogs.tests.AuthenticatedBlogCrudTests.test_anonymous_user_is_redirected_from_new_and_edit_views) ... ok
+test_owner_can_view_prefilled_form_and_edit_own_post (blogs.tests.AuthenticatedBlogCrudTests.test_owner_can_view_prefilled_form_and_edit_own_post) ... ok
+test_registered_user_can_create_post_and_owner_cannot_be_spoofed (blogs.tests.AuthenticatedBlogCrudTests.test_registered_user_can_create_post_and_owner_cannot_be_spoofed) ... ok
+test_whitespace_only_submission_is_rejected (blogs.tests.AuthenticatedBlogCrudTests.test_whitespace_only_submission_is_rejected) ... ok
+test_regular_and_inactive_staff_users_cannot_access_admin_changelist (blogs.tests.BlogAdminTests.test_regular_and_inactive_staff_users_cannot_access_admin_changelist) ... ok
+test_superuser_can_add_two_short_posts_via_admin_and_see_chronological_home (blogs.tests.BlogAdminTests.test_superuser_can_add_two_short_posts_via_admin_and_see_chronological_home) ... ok
+test_deleting_owner_cascades_to_posts (blogs.tests.BlogPostModelTests.test_deleting_owner_cascades_to_posts) ... ok
+test_str_returns_full_short_title_and_truncates_long_title (blogs.tests.BlogPostModelTests.test_str_returns_full_short_title_and_truncates_long_title) ... ok
+test_index_only_shows_edit_link_for_owned_posts (blogs.tests.OwnershipSecurityTests.test_index_only_shows_edit_link_for_owned_posts) ... ok
+test_non_owner_superuser_is_also_blocked_in_front_end_edit_view (blogs.tests.OwnershipSecurityTests.test_non_owner_superuser_is_also_blocked_in_front_end_edit_view) ... ok
+test_other_user_gets_403_on_edit_get_without_rendering_form (blogs.tests.OwnershipSecurityTests.test_other_user_gets_403_on_edit_get_without_rendering_form) ... ok
+test_other_user_post_attack_is_blocked_before_form_processing (blogs.tests.OwnershipSecurityTests.test_other_user_post_attack_is_blocked_before_form_processing) ... ok
+test_home_page_is_public_and_defaults_to_oldest_first (blogs.tests.PublicBlogViewsTests.test_home_page_is_public_and_defaults_to_oldest_first) ... ok
+test_home_page_supports_newest_first_and_handles_invalid_order (blogs.tests.PublicBlogViewsTests.test_home_page_supports_newest_first_and_handles_invalid_order) ... ok
+test_post_detail_is_public_and_missing_post_returns_404 (blogs.tests.PublicBlogViewsTests.test_post_detail_is_public_and_missing_post_returns_404) ... ok
+test_xss_payload_is_auto_escaped_in_rendered_html (blogs.tests.PublicBlogViewsTests.test_xss_payload_is_auto_escaped_in_rendered_html) ... ok
+test_migrate_0002_assigns_legacy_posts_to_non_id1_superuser_not_id1_regular_user (blogs.tests.LegacyMigrationTests.test_migrate_0002_assigns_legacy_posts_to_non_id1_superuser_not_id1_regular_user) ... ok
+test_migrate_0002_on_empty_blogpost_table_creates_no_fallback_user (blogs.tests.LegacyMigrationTests.test_migrate_0002_on_empty_blogpost_table_creates_no_fallback_user) ... ok
+test_migrate_0002_without_admin_uses_disabled_unusable_fallback_account (blogs.tests.LegacyMigrationTests.test_migrate_0002_without_admin_uses_disabled_unusable_fallback_account) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 13.473s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).

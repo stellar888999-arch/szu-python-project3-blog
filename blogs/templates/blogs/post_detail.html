@@ -13,10 +13,10 @@
       @{{ post.owner.username }}
     </span>
     <span class="meta-sep">&middot;</span>
-    <time datetime="{{ post.date_added|date:'c' }}">Published {{ post.date_added|date:"Y-m-d H:i" }}</time>
-    {% if post.date_updated|date:"Y-m-d H:i" != post.date_added|date:"Y-m-d H:i" %}
+    <time datetime="{{ post.date_added|date:'c' }}">Published {{ post.date_added|date:"Y-m-d H:i:s" }}</time>
+    {% if post.date_updated|date:"Y-m-d H:i:s" != post.date_added|date:"Y-m-d H:i:s" %}
       <span class="meta-sep">&middot;</span>
-      <span>Updated {{ post.date_updated|date:"Y-m-d H:i" }}</span>
+      <span>Updated {{ post.date_updated|date:"Y-m-d H:i:s" }}</span>
     {% endif %}
   </div>
   <h1 class="detail-title">{{ post.title }}</h1>
